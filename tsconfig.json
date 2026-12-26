@@ -1,0 +1,18 @@
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ESNext", "DOM", "DOM.Iterable"],
+        "types": ["svelte", "vite/client"],
+        "strict": true,
+        "noImplicitAny": false,
+        "allowJs": true,
+        "checkJs": false,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "verbatimModuleSyntax": true
+    },
+    "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+    "include": ["src/**/*.ts", "src/**/*.svelte", "src/lang/en-us.js"]
+}

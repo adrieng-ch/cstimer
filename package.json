@@ -8,9 +8,11 @@
         "build": "bun build.js",
         "build:module": "bun build.js module",
         "start": "bun docker/server.js",
-        "test": "bun run --parallel build build:module && bun test --parallel"
+        "test": "bun run --parallel build build:module check && bun test --parallel",
+        "check": "svelte-check --threshold error"
     },
     "devDependencies": {
+        "@sveltejs/ts-content-mapper": "^0.2.2",
         "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "playwright-core": "^1.66.1",
         "svelte": "^5.63.0",

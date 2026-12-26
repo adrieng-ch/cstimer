@@ -57,6 +57,10 @@ async function serve(dir) {
 
 const clean = (html) =>
     html
+        // what Svelte writes differently, without a visible effect
+        .replace(/<!--.*?-->/g, "")
+        .replace(/\d+\.\d{4,}(?=em)/g, (n) => (+n).toFixed(3))
+        .replace(/(<br>|<\/table>)\s+/g, "$1")
         // jQuery writes out this default when the body exists already, as it does for modules
         .replace(/(<select class="twolv2") style="display: inline-block;"/g, "$1")
         .replace(/csTimer version \S+/g, "csTimer version")
@@ -141,6 +145,38 @@ async function record(browser, dir) {
                 await page.waitForTimeout(700);
                 // times vary, so only the number of solves counts
                 return [/\d/.test(running), await page.evaluate(() => $("#stats").text().match(/\d+\/\d+/)?.[0])];
+            }),
+        () =>
+            open("tools follow a new time", { tools: true, input: "i", NTools: 2, toolsfunc: '["stats","distribution"]' }, async (page) => {
+                await page.locator("#inputTimer").fill("7.77");
+                await page.keyboard.press("Enter");
+                await page.waitForTimeout(500);
+                const tools = clean(await page.evaluate(() => $("#toolsDiv").prop("outerHTML")));
+                const dialogs = [];
+                for (const which of ["bs", "tt"]) {
+                    await page.evaluate((w) => $(`#toolsDiv .click[data="${w}"]`).click(), which);
+                    await page.waitForTimeout(500);
+                    dialogs.push((await page.evaluate(() => $(".dialog").prop("className") + $(".dialog textarea").val())));
+                    await page.keyboard.press("Escape");
+                    await page.waitForTimeout(400);
+                }
+                return [tools, ...dialogs];
+            }),
+        () =>
+            open("scramble seed", { tools: true, NTools: 1, toolsfunc: '["syncseed"]' }, async (page) => {
+                page.removeAllListeners("dialog");
+                page.on("dialog", (d) => d.accept("abc123"));
+                const state = () => page.evaluate(() => $("#scrambleTxt").text() + $("#toolsDiv > div > div").first().text().trim());
+                const button = (i) => page.locator("#toolsDiv input[type=button]").nth(i).click();
+                await button(0);
+                await page.waitForTimeout(1500);
+                const typed = await state();
+                await button(1);
+                await page.waitForTimeout(1500);
+                const timed = await state();
+                await page.evaluate(() => $("#toolsDiv > div > div").first().find(".click").last().click());
+                await page.waitForTimeout(500);
+                return [typed, timed, (await state()).includes("N/A")];
             }),
         ...["v", "q"].map((mode) => () =>
             open("virtual " + mode, { input: "v", giiVRC: mode, vrcSpeed: 0 }, async (page) => {

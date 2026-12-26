@@ -29,12 +29,13 @@ const page = {
 export default defineConfig({
     root: "src",
     base: "./", // works under any path
-    plugins: [page, svelte()],
+    plugins: [page, svelte({ configFile: "../svelte.config.js" })],
     build: {
         outDir: "../dist/local",
         emptyOutDir: true,
         target: "esnext",
         cssMinify: false,
+        chunkSizeWarningLimit: 600,
         modulePreload: false,
         rolldownOptions: {
             output: {
