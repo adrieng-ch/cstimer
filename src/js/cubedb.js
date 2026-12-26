@@ -12,9 +12,10 @@ var cubedb = execMain(function() {
 	var SYNC_DELAY = 3000;
 	var RETRY_MIN = 30000;
 	var RETRY_MAX = 600000;
+	var WRONG_TOKEN = 'wrong token';
 
-	// {url, token, device, dirty: change waiting to be sent, names: last sent
-	//  session names, last: time of last sync, hold: reason to wait for the user}
+	// {url, token, device, dirty: change waiting to be sent, names: hash of
+	//  the last sent session names, last: time of last sync, hold: reason to wait for the user}
 	function getCfg() {
 		return $.getStorage(KEY, {}) || {};
 	}
@@ -49,12 +50,17 @@ var cubedb = execMain(function() {
 		return browser + ' on ' + os + ' (' + cfg.device.slice(0, 4) + ')';
 	}
 
-	// Session names and scramble types, which are synced along with solves.
-	function sessionNames() {
-		var data = {};
+	function getSessionData() {
 		try {
-			data = mathlib.str2obj(kernel.getProp('sessionData')) || {};
-		} catch (e) {}
+			return mathlib.str2obj(kernel.getProp('sessionData')) || {};
+		} catch (e) {
+			return {};
+		}
+	}
+
+	// Hash of session names and scramble types, which are synced along with solves.
+	function sessionNames() {
+		var data = getSessionData();
 		var ret = [];
 		for (var idx in data) {
 			ret.push([idx, data[idx]['name'], (data[idx]['opt'] || {})['scrType']]);
@@ -66,7 +72,7 @@ var cubedb = execMain(function() {
 	var running = false;
 	var syncTid;
 	var retryDelay = RETRY_MIN;
-	var failed = false;
+	var failed = ''; // error of the last sync
 
 	function schedule(delay) {
 		clearTimeout(syncTid);
@@ -97,7 +103,7 @@ var cubedb = execMain(function() {
 	function pause() {
 		return new Promise(function(resolve) {
 			(function check() {
-				setTimeout(isBusy() ? check : resolve, isBusy() ? 500 : 0);
+				isBusy() ? setTimeout(check, 500) : setTimeout(resolve, 0);
 			})();
 		});
 	}
@@ -217,7 +223,6 @@ var cubedb = execMain(function() {
 		}).then(function(ret) {
 			var removed = ret.data['removed'];
 			if (ret.status == 200) {
-				failed = false;
 				retryDelay = RETRY_MIN;
 				setCfg({ dirty: gen == changes ? 0 : 1, names: names, last: Date.now(), hold: '' });
 				return;
@@ -230,8 +235,8 @@ var cubedb = execMain(function() {
 				return getCfg().hold;
 			}
 			if (ret.status == 401) {
-				setCfg({ hold: 'wrong token' });
-				return 'wrong token';
+				setCfg({ hold: WRONG_TOKEN });
+				return WRONG_TOKEN;
 			}
 			return ret.data['error'] || 'server not reachable';
 		});
@@ -256,7 +261,6 @@ var cubedb = execMain(function() {
 				if (manual || !failed) { // do not nag on every retry
 					logohint.push('cube-db: ' + error);
 				}
-				failed = error;
 				if (!cfg.hold) {
 					schedule(retryDelay);
 					retryDelay = Math.min(retryDelay * 2, RETRY_MAX);
@@ -265,6 +269,7 @@ var cubedb = execMain(function() {
 				manual && logohint.push('cube-db: synced');
 				cfg.dirty && schedule(SYNC_DELAY);
 			}
+			failed = error || '';
 			renderStatus();
 		});
 	}
@@ -287,6 +292,7 @@ var cubedb = execMain(function() {
 			return;
 		}
 		setCfg({ url: url, token: token.trim(), device: cfg.device || newDeviceId(), dirty: 1, hold: '' });
+		changes++; // a sync that is still running went to the old server
 		sync(true);
 	}
 
@@ -322,11 +328,7 @@ var cubedb = execMain(function() {
 
 	// The WCA event of the current session, or undefined when it is not clearly one.
 	function currentEvent() {
-		var data = {};
-		try {
-			data = mathlib.str2obj(kernel.getProp('sessionData')) || {};
-		} catch (e) {}
-		var sess = data[~~kernel.getProp('session')] || {};
+		var sess = getSessionData()[~~kernel.getProp('session')] || {};
 		var scr = (sess['opt'] || {})['scrType'] || '';
 		if (scr == '' || scr == '333') {
 			return /^(\d{1,2}|3x3(x3)?|333|rubik'?s cube)$/.test(String(sess['name']).trim().toLowerCase()) ? '333' : undefined;
@@ -340,7 +342,7 @@ var cubedb = execMain(function() {
 	var badge = $('<span class="cubedb-badge">cube-db</span>').click(function(e) {
 		e.stopPropagation(); // the logo would open the about dialog
 		var cfg = getCfg();
-		if (!isEnabled(cfg) || cfg.hold == 'wrong token') {
+		if (!isEnabled(cfg) || cfg.hold == WRONG_TOKEN) {
 			editSettings();
 		} else if (cfg.hold || failed) {
 			sync(true);
@@ -369,7 +371,7 @@ var cubedb = execMain(function() {
 			}
 		}
 		statusDiv.text(msg);
-		var hint = state == 'off' ? 'Click to set up' : state == 'bad' ? 'Click to retry' : 'Click for the stats of this session';
+		var hint = state == 'off' ? 'Click to set up' : cfg.hold == WRONG_TOKEN ? 'Click to change the settings' : state == 'bad' ? 'Click to retry' : 'Click for the stats of this session';
 		badge.attr({ 'class': 'cubedb-badge ' + state, 'title': 'cube-db: ' + msg + '. ' + hint });
 	}
 
