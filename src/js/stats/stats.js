@@ -1721,7 +1721,6 @@ export var stats = execMain(function(kpretty, round, kpround) {
 				$.alert(LGHINT_INVALID);
 			}
 			kernel.setProp('statal', 'mo3 ao5 ao12 ao100');
-			kernel.reprop();
 		}
 	}
 
@@ -1729,7 +1728,6 @@ export var stats = execMain(function(kpretty, round, kpround) {
 		var avgSizesNew = avgSizesStd(statal);
 		if (!avgSizesNew) {
 			kernel.setProp('statal', 'mo3 ao5 ao12 ao100');
-			kernel.reprop();
 			return;
 		}
 		avgSizes = avgSizesNew;

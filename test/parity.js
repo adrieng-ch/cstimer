@@ -77,6 +77,18 @@ const USES = [
     ["stackmatutil", {}, solves, [".click"]],
 ];
 
+// The settings panel as the user sees it, and what is stored
+const settingsState = () => {
+    const controls = $(".opttable").find("input,select").filter((_, e) => e.style.display != "none");
+    return [
+        $(".dialog").prop("className") + " " + $(".dialog").is(":visible") + " " + document.activeElement.tagName,
+        $(".dialog .options .tab.enable").text() + " " + Math.round($(".dialog .tabValue > div").scrollTop()),
+        ...controls.map((_, e) => `${e.name} ${e.type} ${e.type == "checkbox" ? e.checked : e.value}`).get(),
+        ...$(".opttable tr").map((_, e) => e.innerText.replace(/\s+/g, " ").trim()).get(),
+        localStorage.properties,
+    ].join("\n");
+};
+
 async function serve(dir) {
     return Bun.serve({
         port: 0,
@@ -97,6 +109,7 @@ const clean = (html) =>
         .replace(/ data="(step\d|sol\d_\d|niss|[xypmls])"/g, "")
         .replace(/ style="display: inline;"| class=""/g, "")
         .replace(/<div><\/div>/g, "")
+        .replace(/ style="float: ?left;"/g, "")
         .replace(/(<input type="range") value="\d+"/g, "$1")
         .replace(/\s+(?=<br>)/g, "")
         .replace(/\d+\.\d{4,}(?=em)/g, (n) => (+n).toFixed(3))
@@ -166,6 +179,117 @@ async function record(browser, dir) {
                     await page.waitForTimeout(400);
                 }
                 return all;
+            }),
+        () =>
+            open("every setting", {}, async (page) => {
+                await page.evaluate(() => $("#leftbar .c1").click());
+                await page.waitForTimeout(500);
+                const seen = await page.evaluate(async () => {
+                    const all = () => [...document.querySelectorAll(".opttable input, .opttable select")].filter((e) => e.style.display != "none");
+                    const seen = [];
+                    for (let i = 0; i < all().length; i++) {
+                        const control = all()[i];
+                        if (control.type == "checkbox" || control.type == "button") {
+                            control.click();
+                        } else {
+                            if (control.type == "color") control.value = "#1155ee";
+                            else if (control.type == "text") control.value = "0017";
+                            else control.selectedIndex = (control.selectedIndex + 1) % control.options.length;
+                            control.dispatchEvent(new Event("change", { bubbles: true }));
+                        }
+                        await new Promise((done) => setTimeout(done, 20));
+                        const now = all()[i];
+                        seen.push(`${now.name} ${now.type == "checkbox" ? now.checked : now.value} ${JSON.parse(localStorage.properties)[now.name]}`);
+                    }
+                    return seen;
+                });
+                return [...seen, await page.evaluate(settingsState), await page.evaluate(() => $("style").last().text() + $("html").prop("className"))];
+            }),
+        () =>
+            open("settings panel", { phases: 3, NTools: 2, scrType: "222so", sr_scrSize: true }, async (page) => {
+                const seen = [];
+                const look = async (what) => seen.push(what, await page.evaluate(settingsState));
+                const click = async (selector) => {
+                    const found = await page.evaluate((s) => ($(s)[0]?.click(), $(s).length), selector);
+                    await page.waitForTimeout(400);
+                    await look(`click ${selector}: ${found}`);
+                };
+                const change = async (selector, value) => {
+                    await page.evaluate(([s, v]) => {
+                        $(s)[0].value = v;
+                        $(s)[0].dispatchEvent(new Event("change", { bubbles: true }));
+                    }, [selector, value]);
+                    await page.waitForTimeout(200);
+                    await look(`${selector} = ${value}`);
+                };
+                let answer;
+                page.removeAllListeners("dialog");
+                page.on("dialog", (d) => (seen.push(d.message() + d.defaultValue().length), answer ? d.accept(answer) : d.dismiss()));
+                await click("#leftbar .c1");
+                seen.push(Bun.hash(await page.locator(".dialog").screenshot()) + "");
+                for (let i = 0; i < 8; i++) await click(`.dialog .options .tab:eq(${i})`);
+                await page.evaluate(() => $(".dialog .tabValue > div").scrollTop(700));
+                await page.waitForTimeout(200);
+                await look("scrolled");
+                seen.push(Bun.hash(await page.locator(".dialog").screenshot()) + "");
+                await click(".opthelp:eq(3)");
+                await click(".opthelp:eq(5)");
+                await click(".opthelp:eq(3)");
+                await click("#gray");
+                // the old build goes back to where it was or to the top, depending on timing, so choose one
+                await page.evaluate(() => $("#leftbar .c1").click());
+                await page.waitForTimeout(400);
+                await click(".dialog .options .tab:eq(0)");
+                const phases = "input[name=phases]";
+                for (const value of ["007", "99", "abc", "0"]) await change(phases + "[type=text]", value);
+                for (const button of ["-", "+", "+"]) await click(`${phases}[value="${button}"]`);
+                for (const value of ["u", "e", "3", "u"]) await change("select[name=color]", value);
+                for (const value of ["1", "u", "n"]) await change("select[name=bgImgS]", value);
+                await change("select[name=statal]", "u");
+                answer = "#123#456#789#abc#def#fed#cba#987";
+                await change("select[name=color]", "e");
+                answer = "ao5 mo3 ao50";
+                await change("select[name=statal]", "u");
+                await click("input[name=sr_scrSize]");
+                await click("input[name=sr_NTools]");
+                answer = undefined;
+                await click(".buttonOK:eq(1)");
+                await click(".buttonOK:eq(2)");
+                answer = "yes";
+                await click(".buttonOK:eq(1)");
+                await click(".buttonOK:eq(0)");
+                return seen;
+            }),
+        () =>
+            open("hidden settings", {}, async (page) => {
+                await page.goto(page.url() + "?debug=1");
+                await page.waitForTimeout(2500);
+                await page.evaluate(() => $("#leftbar .c1").click());
+                await page.waitForTimeout(500);
+                return page.evaluate(settingsState);
+            }),
+        () =>
+            open("solve dialog", {}, async (page) => {
+                const seen = [];
+                const look = async () => {
+                    await page.waitForTimeout(400);
+                    seen.push(await page.evaluate(() => [$(".dialog").prop("className"), $(".dialog").is(":visible"), $("#gray").is(":visible"), $(".dialog .value").prop("className"), $(".dialog").text(), $(".buttonOK").map((_, e) => e.value).get().join(), document.activeElement.tagName, $("#stats").text().slice(0, 300)].join("\n")));
+                };
+                const time = () => page.evaluate(() => $("#stats .times").eq(3).click());
+                await time();
+                await look();
+                seen.push(Bun.hash(await page.locator(".dialog").screenshot()) + "");
+                await page.keyboard.press("Escape");
+                await look();
+                await page.evaluate(() => $(".buttonOK")[0].click());
+                await look();
+                // open again while it is still closing
+                await time();
+                await page.evaluate(() => ($("#gray")[0].click(), $("#leftbar .c5").click()));
+                await look();
+                await page.evaluate(() => $("#gray")[0].click());
+                await look();
+                return seen;
             }),
         () =>
             open("typed time", { input: "i" }, async (page) => {
@@ -334,6 +458,10 @@ if (target.endsWith(".json")) {
             const only = (x, y) => x.filter((line) => !y.includes(line));
             for (const [label, lines] of [["reference", only(a, b)], ["this", only(b, a)]]) {
                 console.log(`  ${label}: ${lines.length} lines`);
+                if (!lines.length) {
+                    const at = a.findIndex((line, i) => line != b[i]);
+                    lines.push(`same lines, in another order from line ${at}: ${(label == "this" ? b : a)[at]}`);
+                }
                 lines.slice(0, 8).forEach((line) => console.log("    " + line.slice(0, 200)));
             }
         }

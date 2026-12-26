@@ -51,6 +51,23 @@ test("times a solve with the space bar", async () => {
     expect(errors).toEqual([]);
 }, 20000);
 
+test("stores a changed setting and resets it", async () => {
+    const { page, errors } = await open({ serviceWorkers: "block" });
+    await scramble(page);
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.properties).phases);
+    page.on("dialog", (d) => d.accept());
+    await page.locator("#leftbar .c1").click();
+    const phases = page.locator('.dialog input[name="phases"][type="text"]');
+    await phases.fill("99"); // the maximum is 10
+    await phases.press("Tab");
+    expect([await phases.inputValue(), await stored()]).toEqual(["10", 10]);
+    await page.locator('.dialog input[value="Reset"]').click();
+    expect([await phases.inputValue(), await stored()]).toEqual(["1", undefined]);
+    await page.locator('.dialog input[value="OK"]').click();
+    await page.locator(".dialogoption").waitFor({ state: "detached" });
+    expect(errors).toEqual([]);
+}, 20000);
+
 test("shows the virtual cube", async () => {
     const { page, errors } = await open({ serviceWorkers: "block" }, { input: "v" });
     await page.waitForSelector("#container canvas", { timeout: 10000 });

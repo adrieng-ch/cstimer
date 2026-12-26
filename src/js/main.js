@@ -15,6 +15,8 @@ import "./lib/cubeutil.js";
 import "./lib/extloader.js";
 import "./lib/puzzlefactory.js";
 import "./kernel.js";
+import "./ui/dialog.svelte";
+import "./ui/options.svelte";
 import "./export.js";
 import "./cubedb.js";
 import "./logohint.js";

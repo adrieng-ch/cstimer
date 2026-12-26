@@ -1,5 +1,7 @@
 import { DEBUG, execMain } from "./lib/utillib.js";
 import { late } from "./lib/late.js";
+import { getProp, getSProps, loadProps, regProp, saveProps, setProp, setSProps } from "./ui/settings";
+import { pushSignal, regListener } from "./ui/signals";
 
 export var kernel = execMain(function() {
 	$.ajaxSetup({'cache':true});
@@ -7,362 +9,10 @@ export var kernel = execMain(function() {
 	var temp = $('<div />').css('visibility', 'hidden');
 	var wndCtn = $('<div id="wndctn" />');
 
-	/**
-	 * {signal:{ module: [callback(signal, value), value[0]filter], ...}, ...}
-	 */
-	var listeners = {};
-
-	function pushSignal(signal, value) {
-		DEBUG && console.log('[signal]', signal, value);
-		if (listeners[signal] != undefined) {
-			for (var module in listeners[signal]) {
-				//TODO if module is enabled or disabled
-				if (listeners[signal][module][1] === undefined || listeners[signal][module][1].exec(value[0])) {
-					listeners[signal][module][0](signal, value);
-				}
-			}
-		}
-	}
-
-	function regListener(module, signal, callback, filter) {
-		if (listeners[signal] == undefined) {
-			listeners[signal] = {};
-		}
-		listeners[signal][module] = [callback, filter];
-	}
-
-	var property = (function() {
-
-		var properties = {};//{key: value}
-
-		var defaultProps = {};
-
-		/**
-		 * {module: {key: [form, type, discribe, values]}}
-		 * values:
-		 *	0 -- bool -- [default]
-		 *	1 -- sel  -- [default, [val1, val2, ...], [str1, str2, ...]]
-		 *	2 -- intI -- [default, min, max]
-		 *	3 -- color-- [default]
-		 */
-		var proSets = {};
-
-		/**
-		 * {module: [leftDiv, rightDiv]}
-		 */
-		var subDivs = {};
-		var isDivOut = true;
-
-		var scrollDiv = $('<div class="noScrollBar">');
-		var optTable = $('<table class="opttable">');
-
-		function resetPropertyes() {
-			for (var key in defaultProps) {
-				var newVal = defaultProps[key];
-				if (newVal !== undefined && getProp(key) !== newVal && !key.startsWith('session')) {
-					delete properties[key];
-					pushSignal('property', [key, newVal, 'reset']);
-				}
-			}
-		}
-
-		var table = $('<table class="options" />');
-		var left = $('<td />');
-		var right = $('<td />').addClass('tabValue');
-		table.append($('<tr />').append(left, right.append(scrollDiv.append(optTable))));
-
-		var selectedTab = 0;
-		var prevScrollTop = 0;
-
-		function tabClick() {
-			var module = $(this).data('module');
-			switchLeftModule(module);
-			scrollToModule(module);
-		}
-
-		function switchLeftModule(module) {
-			if (!subDivs[module][0].hasClass('enable')) {
-				for (var m in subDivs) {
-					subDivs[m][0].removeClass('enable');
-				}
-				subDivs[module][0].addClass('enable');
-				selectedTab = module;
-			}
-		}
-
-		function scrollToModule(module) {
-			setTimeout(function() {
-				scrollDiv.scrollTop(module ? scrollDiv.scrollTop() + subDivs[module][1].position().top - 3 : prevScrollTop);
-			}, 0);
-		}
-
-		function onOptScroll() {
-			prevScrollTop = scrollDiv.scrollTop();
-			var curModule = 'kernel';
-			for (var m in subDivs) {
-				if (subDivs[m][1].position().top > 50) {
-					continue;
-				}
-				curModule = m;
-			}
-			switchLeftModule(curModule);
-		}
-
-		var DEFAULT_HELP_SPAN = ' [?] ';
-
-		function procClick(e) {
-			var target = $(this);
-			var key = target.prop('name');
-			if (target.is('.opthelp')) {
-				if (target.html() == DEFAULT_HELP_SPAN) {
-					target.html('<br>' + DEFAULT_HELP_SPAN + $('strong[data="opt_' + target.attr('data') + '"]').parent().html().split('</strong>. ')[1]);
-				} else {
-					target.html(DEFAULT_HELP_SPAN);
-				}
-			} else if (target.is('select')) {
-				setProp(key, target.val());
-			} else {
-				switch (target.prop('type')) {
-				case 'checkbox':
-					setProp(key, target.prop('checked'));
-					break;
-				case 'color':
-					if (!target.attr('data')) {
-						setProp(key, target.val());
-					} else {
-						var idx = ~~target.attr('data') * 4 - 4;
-						var val = getProp(key);
-						setProp(key, [val.slice(0, idx), $.nearColor(target.val()), val.slice(idx + 4)].join(''));
-					}
-					break;
-				case 'text':
-				case 'button':
-					for (var module in proSets) if (key in proSets[module]) {
-						var obj = proSets[module][key];
-						var newVal = getProp(key);
-						switch (target.val()) {
-						case '+': newVal = Math.min(newVal+1, obj[3][2]); break;
-						case '-': newVal = Math.max(newVal-1, obj[3][1]); break;
-						default:
-							if (target.val().match(/^\d+$/)) {
-								newVal = +target.val().match(/^0*(.+)$/)[1];
-								newVal = Math.max(Math.min(newVal, obj[3][2]), obj[3][1]);
-							}
-						}
-						obj[0].val(newVal);
-						setProp(key, newVal);
-						break;
-					}
-				}
-			}
-		}
-
-		var moduleIcon = {
-			"kernel": '\ue8ce',
-			"ui": '\ue60d',
-			"color": '\ueae9',
-			"timer": '\ue6b6',
-			"scramble": '\ue900',
-			"stats": '\ue9bb',
-			"tools": '\ue993',
-			"vrc": '\ue69d'
-		};
-
-		function generateDiv() {
-			subDivs = {};
-			left.empty();
-			optTable.empty();
-			scrollDiv.unbind('scroll').scroll(onOptScroll);
-			for (var module in MODULE_NAMES) {
-				if (selectedTab === 0) {
-					selectedTab = module;
-				}
-				var curDiv = subDivs[module] = [$('<div>'), $('<tr>')];
-				curDiv[0].html('<span class="icon" style="font-size:1em;">' + moduleIcon[module] + '</span><span>' + MODULE_NAMES[module] + '</span>').addClass('tab').data('module', module).click(tabClick).appendTo(left);
-				curDiv[1].append(
-					$('<th>').html('<span class="icon">' + moduleIcon[module] + '</span> ' + MODULE_NAMES[module].replace(/-?<br>-?/g, '')),
-					$('<th class="sr">').html(PROPERTY_SR),
-					$('<th class="sr">').html('<span class="icon">\ue9bb</span>')
-				);
-				optTable.append(curDiv[1]);
-
-				for (var key in proSets[module]) {
-					var proSet = proSets[module][key];
-					var curVal = getProp(key);
-					var type = proSet[1];
-
-					var srChecked = getProp('sr_' + key);
-					var srTd = $('<td class="sr">');
-					if (proSet[4] & 1) {
-						srTd.append($('<input type="checkbox" name="sr_' + key + '"' + (srChecked ? ' checked' : '') + '>').click(procClick));
-					}
-					var valTd = $('<td colspan=2>');
-
-					if (type < 0) {
-						if ($.urlParam('debug')) {
-							type = ~type;
-						} else {
-							continue;
-						}
-					}
-
-					if (type == 0) { //checkbox
-						proSet[0] = $('<input type="checkbox" name="' + key + '">').prop('checked', curVal).click(procClick);
-						valTd.append($('<label>').append(proSet[0], proSet[2]));
-					} else if (type == 1) { //select
-						proSet[0] = $('<select name="' + key + '">');
-						var vals = proSet[3][1];
-						var strs = proSet[3][2];
-						for (var i = 0; i < vals.length; i++) {
-							proSet[0].append($('<option />').val(vals[i]).html(strs[i]));
-						}
-						proSet[0].val(curVal);
-						proSet[0].change(procClick);
-						valTd.append(proSet[2], ': ', proSet[0]);
-					} else if (type == 2) { //range
-						proSet[0] = $('<input type="text" maxlength="4" name="' + key + '">').val(curVal).change(procClick);
-						var inc = $('<input type="button" style="width: 1.5em;" value="+" name="' + key + '">').click(procClick);
-						var dec = $('<input type="button" style="width: 1.5em;" value="-" name="' + key + '">').click(procClick);
-						valTd.append(proSet[2] + '(' + proSet[3][1] + '~' + proSet[3][2] + ')', $('<span>').css('white-space', 'nowrap').append(dec, proSet[0], inc));
-					} else if (type == 3) { //color
-						proSet[0] = $('<input type="color" name="' + key + '">').val(curVal).change(procClick);
-						valTd.append(proSet[2], ': ', proSet[0]);
-					} else if (type == 4) { //multiple colors
-						var val = curVal.match(/#[0-9a-fA-F]{3}/g) || [];
-						proSet[0] = $('<input type="text" name="' + key + '" style="display:none">').val(curVal);
-						var colorsInput = [];
-						for (var i = 0; i < val.length; i++) {
-							colorsInput.push($('<input type="color" name="' + key + '" data="' + (i + 1) + '" class="mulcolor">').val($.nearColor(val[i], 0, true)).change(procClick));
-						}
-						valTd.append(proSet[2], ': ', proSet[0], colorsInput);
-					} else if (type == 5) { //internal
-						if ($.urlParam('debug')) {
-							proSet[0] = $('<input type="text" name="' + key + '" readonly>').val(curVal);
-							valTd.append(proSet[2] + ' (' + key + '): ', proSet[0]);
-						} else {
-							proSet[0] = $('<input type="text" name="' + key + '" style="display:none">').val(curVal);
-							valTd.append(proSet[2], proSet[0]);
-						}
-					}
-					if ($('strong[data="opt_' + key + '"]').length > 0) {
-						valTd.append($('<span class="click opthelp" data="' + key + '"/>').html(DEFAULT_HELP_SPAN).click(procClick));
-					}
-					optTable.append($('<tr>').append(valTd, srTd));
-				}
-			}
-			optTable.append($('<tr style="height: 10em;">'));
-			subDivs[selectedTab][0].click();
-		}
-
-		function showDiv() {
-			if (isDivOut) {
-				generateDiv();
-				isDivOut = false;
-			}
-			$('.opthelp').html(DEFAULT_HELP_SPAN);
-			scrollToModule();
-
-			ui.showDialog([table, $.noop, undefined, $.noop, [RESET_LANG, function(){
-				if (!$.confirm(CONFIRM_RESETOPT)) {
-					return false;
-				}
-				resetPropertyes();
-				generateDiv();
-				return false;
-			}], [BUTTON_EXPORT.replace(/-?<br>-?/g, ''), late.exportFunc.exportProperties]], 'option', BUTTON_OPTIONS.replace(/-?<br>-?/g, ''), function() {
-				right.find('select').first().focus().blur();
-				scrollToModule();
-			});
-			return;
-		}
-
-		function getProp(key, set) {
-			if (set != undefined && defaultProps[key] == undefined) {
-				defaultProps[key] = set;
-				pushSignal('property', [key, getProp(key), 'set']);
-			}
-			if (properties[key] === defaultProps[key]) {
-				delete properties[key];
-			}
-			return (key in properties) ? properties[key] : defaultProps[key];
-		}
-
-		function setProp(key, value, signalType) {
-			for (var module in proSets) {
-				if (key in proSets[module] && proSets[module][key][0] !== undefined && proSets[module][key][0].val() != value) {
-					proSets[module][key][0].val(value);
-					break;
-				}
-			}
-			if (getProp(key) !== value) {
-				properties[key] = value;
-				pushSignal('property', [key, getProp(key), signalType || 'modify']);
-			}
-		}
-
-		function regProp(module, key, type, discribe, values, sessionRelated) {
-			isDivOut = true;
-			if (proSets[module] == undefined) {
-				proSets[module] = {};
-			}
-			proSets[module][key] = [undefined, type, discribe, values, sessionRelated];
-			defaultProps[key] = values[0];
-			defaultProps['sr_' + key] = (sessionRelated & 2) == 2;
-			pushSignal('property', [key, getProp(key), 'set']);
-		}
-
-		function getSProps() {
-			var ret = {};
-			for (var key in properties) {
-				if (key.indexOf('sr_') == 0 || !getProp('sr_' + key, false)) {
-					continue;
-				}
-				ret[key] = getProp(key);
-			}
-			return ret;
-		}
-
-		function setSProps(val) {
-			for (var key in defaultProps) {
-				if (key.indexOf('sr_') == 0 || !getProp('sr_' + key, false)) {
-					continue;
-				}
-				if (key in val) {
-					setProp(key, val[key], 'session');
-				} else {
-					setProp(key, defaultProps[key], 'session');
-				}
-			}
-		}
-
-		function save() {
-			$.setStorage('properties', properties);
-		}
-
-		function load() {
-			properties = $.getStorage('properties', {});
-		}
-
-		$(function() {
-			load();
-			ui.addButton('property', BUTTON_OPTIONS, showDiv, 1);
-			regListener('property', 'property', save);
-		});
-
-		return {
-			get : getProp,
-			set : setProp,
-			reg : regProp,
-			getSProps: getSProps,
-			setSProps: setSProps,
-			load : load,
-			reload: generateDiv
-		};
-	})();
-
-	var getProp = property.get;
-	var setProp = property.set;
-	var regProp = property.reg;
+	$(function() {
+		loadProps();
+		regListener('property', 'property', saveProps);
+	});
 
 	$(function() {
 		regProp('kernel', 'showad', 0, PROPERTY_SHOWAD, [true]);
@@ -372,12 +22,9 @@ export var kernel = execMain(function() {
 
 		var modules = {};//{module: {button: enable/disable, div: divObj, auto: autohide/none}}
 		var isHide = false;
-		var isPopup = false;
-		var gray;
-		var leftbar;
+		var leftbar = $('#leftbar');
 
 		function addButton(module, button, callback, index) {
-			leftbar = leftbar || $('#leftbar');
 			leftbar.children('.c' + index).click(callback).find('span:first').html(button);
 		}
 
@@ -419,124 +66,10 @@ export var kernel = execMain(function() {
 			div.addClass("mywindow");
 			div.append($('<span class="chide" data="' + hideMap[module] + '"></span>').click(toggleHide));
 			enable = getProp(module, enable);
-			leftbar = leftbar || $('#leftbar');
 			leftbar.children('.c' + index).addClass(enable ? "enable" : "").data('module', module).click(windowClick).find('span:first').html(button);
 			modules[module] = {button: enable, div: div, auto: auto};
 			enable ? div.show() : div.hide();
 			pushSignal('button', [module, enable]);
-		}
-
-		/**
-		 * value = [obj, ok, cancel, gray, [name, bool click()]]
-		 */
-		var dialog = $('<div class="dialog">');
-		var title = $('<div class="title">');
-		var value = $('<div class="value">');
-		var buttons = $('<div class="button">');
-		var OK = $('<input type="button" class="buttonOK">').val(OK_LANG);
-		var CAN = $('<input type="button" class="buttonOK">').val(CANCEL_LANG);
-		dialog.append(
-			$('<table>').append(
-				$('<tr style="height:0%;">').append(
-					$('<td>').append(title)
-				),
-				$('<tr style="height:100%;">').append(
-					$('<td style="position:relative;">').append(value)
-				),
-				$('<tr style="height:0%;">').append(
-					$('<td>').append(buttons)
-				)
-			)
-		);
-
-		var fullButton = $('<span style="position:absolute;left:0.5em" class="click">&nbsp;\u21f1&nbsp;</span>');
-		var refreshButton = $('<span style="float:left;" class="click">&nbsp;\u21bb&nbsp;</span>');
-
-		function toggleFullScreen() {
-			if (!document.fullscreenElement) {
-				var obj = $('body')[0];
-				obj.requestFullscreen && obj.requestFullscreen();
-			} else {
-				document.exitFullscreen && document.exitFullscreen();
-			}
-		}
-
-		// values = [elemToPopup, callbackOk, callbackCancel, callbackGray, extraButton1, extraButton2, ...]
-		// callback: when popped up
-		// callback(Ok|Cancel|Gray): undefined => no such button (keep dialog open), $.noop => empty callback (hide the dialog)
-		// extraButton: [text, callbackWhenClicked]
-		function showDialog(values, diagclass, titlestr, callback, valueclass) {
-			isPopup = true;
-			dialog.removeClass().addClass('dialog').addClass('dialog' + diagclass);
-			value.removeClass().addClass('value');
-			if (valueclass) {
-				value.addClass(valueclass);
-			}
-			title.html(titlestr);
-			if (diagclass == 'option') {
-				title.prepend(fullButton.reclk(toggleFullScreen));
-			} else if (diagclass == 'logo') {
-				title.prepend(refreshButton.reclk(function() {
-					location.reload(true);
-				}));
-			}
-			value.children().appendTo(temp);
-			values[0].appendTo(value.empty());
-			buttons.empty();
-			if (values[1] != undefined) {
-				buttons.append(OK.reclk(function() {
-					$.waitUser.call();
-					values[1] && values[1]();
-					hideDialog();
-				}));
-			}
-			if (values[2] != undefined) {
-				buttons.append(CAN.reclk(function() {
-					$.waitUser.call();
-					values[2] && values[2]();
-					hideDialog();
-				}));
-			}
-			gray.unbind("click");
-			if (values[3] != undefined) {
-				gray.click(function() {
-					$.waitUser.call();
-					values[3] && values[3]();
-					hideDialog();
-				});
-			}
-			for (var i=4; i<values.length; i++) {
-				buttons.append($('<input type="button" class="buttonOK">').val(values[i][0]).reclk((function(func) {
-					return function() {
-						$.waitUser.call();
-						if (func()) {
-							hideDialog();
-						}
-					};
-				})(values[i][1])));
-			}
-
-			dialog.stop(true, true).fadeTo(100, 0.98, function() {
-				values[0].focus();
-				callback && callback();
-			});
-			gray.stop(true, true).fadeIn(100, function(diagclass) {
-				pushSignal('dialog', diagclass);
-			}.bind(null, diagclass));
-		}
-
-		function hideDialog() {
-			dialog.stop(true, true).fadeOut(100, function() {
-				if (isPopup) {
-					return;
-				}
-				value.children().appendTo(temp);
-				dialog.removeClass();
-				refocus();
-			});
-			pushSignal('dialog', null);
-			gray.hide();
-			isPopup = false;
 		}
 
 		function hide() {
@@ -580,10 +113,6 @@ export var kernel = execMain(function() {
 			} else {
 				leftbar.stop(true, true).fadeTo(200, 0.01);
 			}
-		}
-
-		function isDialogShown(diagclass) {
-			return dialog.hasClass('dialog' + diagclass);
 		}
 
 		var colorTag = $('<style>').appendTo('head');
@@ -725,7 +254,7 @@ export var kernel = execMain(function() {
 						if (ret && ret != val && !importColor(ret)) {
 							$.alert(COLOR_FAIL);
 						}
-						property.set('color', 'u');
+						setProp('color', 'u');
 					} else {
 						useColorTemplate(styles[value[1] == 'r' ? ~~(Math.random() * styles.length) : (value[1] - 1)]);
 					}
@@ -786,13 +315,12 @@ export var kernel = execMain(function() {
 
 		function hashChange() {
 			if (importColor(window.location.hash)) {
-				property.set('color', 'u');
+				setProp('color', 'u');
 				$.clearHash();
 			}
 		}
 
 		$(function() {
-			gray = $('#gray');
 			regListener('ui', 'property', procSignal, /^(?:color|font|col-.+|zoom|view|uidesign|wnd(?:Scr|Stat|Tool))/);
 			regProp('ui', 'zoom', 1, ZOOM_LANG, ['1', ['0.7', '0.8', '0.9', '1', '1.1', '1.25', '1.5'], ['70%', '80%', '90%', '100%', '110%', '125%', '150%']], 1);
 			regProp('ui', 'font', 1, PROPERTY_FONT, ['lcd', ['r', 'Arial', 'lcd', 'lcd2', 'lcd3', 'lcd4', 'lcd5', 'Roboto'], PROPERTY_FONT_STR.split('|').concat('Roboto')]);
@@ -830,7 +358,6 @@ export var kernel = execMain(function() {
 				toggleLeftBar();
 			});//.delay(3000).fadeTo(100, 0.1);
 			setTimeout(toggleLeftBar, 3000);
-			dialog.appendTo('body');
 			$(window).resize(fixOrient);
 			$(window).bind('hashchange', hashChange);
 			hashChange();
@@ -857,9 +384,9 @@ export var kernel = execMain(function() {
 		return {
 			addWindow: addWindow,
 			addButton: addButton,
-			showDialog: showDialog,
-			hideDialog: hideDialog,
-			isDialogShown: isDialogShown,
+			showDialog: (...args) => late.dialog.show(...args),
+			hideDialog: () => late.dialog.hide(),
+			isDialogShown: (name) => late.dialog.isShown(name),
 			exportColor: exportColor,
 			setAutoShow: function(visible) {
 				visible = visible || !getProp('ahide');
@@ -872,7 +399,7 @@ export var kernel = execMain(function() {
 			},
 			hide: hide,
 			show: show,
-			isPop: function(){return isPopup;},
+			isPop: () => late.dialog.isOpen(),
 			toggleLeftBar: toggleLeftBar
 		};
 	})();
@@ -1031,7 +558,6 @@ export var kernel = execMain(function() {
 						} else {
 							$.alert(BGIMAGE_INVALID);
 							setProp('bgImgS', lastidx);
-							property.reload();
 						}
 					} else {
 						src = getProp('bgImgSrc', src);
@@ -1043,7 +569,6 @@ export var kernel = execMain(function() {
 							img.attr("src", URL.createObjectURL(file));
 						} else if (value[2] != 'modify') {
 							setProp('bgImgS', 'n');
-							property.reload();
 						}
 					});
 					if (value[2] == 'modify') {
@@ -1198,9 +723,9 @@ export var kernel = execMain(function() {
 		// var externJS = $.urlParam('extjs');
 		// if (externJS) {
 		// 	externJS = JSON.parse(decodeURIComponent(externJS));
-		// 	var prev_val = property.get('extjs');
+		// 	var prev_val = getProp('extjs');
 		// 	if (externJS == prev_val || confirm('You are loading external JS file(s), are you sure? (Press CANCEL if you do not know what it means)')) {
-		// 		property.set('extjs', externJS);
+		// 		setProp('extjs', externJS);
 		// 		for (var i = 0; i < externJS.length; i++) {
 		// 			var url = externJS[i];
 		// 			$.getScript(url);
@@ -1257,8 +782,8 @@ export var kernel = execMain(function() {
 		getProp: getProp,
 		setProp: setProp,
 		regProp: regProp,
-		getSProps: property.getSProps,
-		setSProps: property.setSProps,
+		getSProps: getSProps,
+		setSProps: setSProps,
 		regListener: regListener,
 		addWindow: ui.addWindow,
 		addButton: ui.addButton,
@@ -1269,8 +794,7 @@ export var kernel = execMain(function() {
 		exportColor: ui.exportColor,
 		clrKey: function(){keyback = false;},
 		temp: temp,
-		reprop: property.reload,
-		loadProp: property.load,
+		loadProp: loadProps,
 		blur: refocus,
 		ui: ui,
 		TwoLvMenu: TwoLvMenu,
