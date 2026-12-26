@@ -1,6 +1,6 @@
 {
-  "name": "csTimer",
-  "short_name": "csTimer",
+  "name": "csTimer (self-hosted)",
+  "short_name": "csTimer SH",
   "icons": [{
     "src": "cstimer512x512.png",
     "sizes": "512x512",

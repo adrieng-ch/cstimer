@@ -15,7 +15,7 @@ RUN find src/lang -name '*-*.*' ! -name 'en-us.*' -delete
 RUN : > dist/baidutongji.php
 ARG VERSION=selfhosted
 RUN mkdir -p dist/local && make -j4 local version="$VERSION" \
-  && cp dist/cstimer512x512.png dist/sw.js dist/local/
+  && cp dist/cstimer512x512.png dist/cstimer.webmanifest dist/sw.js dist/local/
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
