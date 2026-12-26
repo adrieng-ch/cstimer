@@ -1,6 +1,4 @@
-"use strict";
-
-var min2phase = (function () {
+export var min2phase = (function () {
     var USE_TWST_FLIP_PRUN = true;
     var PARTIAL_INIT_LEVEL = 2;
 
@@ -1821,7 +1819,3 @@ var min2phase = (function () {
         INVERSE_SOLUTION: INVERSE_SOLUTION,
     };
 })();
-
-if (typeof module !== "undefined" && typeof module.exports !== "undefined") {
-    module.exports = min2phase;
-}

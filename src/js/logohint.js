@@ -1,6 +1,8 @@
-"use strict";
+import { execMain } from "./lib/utillib.js";
+import { kernel } from "./kernel.js";
+import { late } from "./lib/late.js";
 
-var logohint = execMain(function() {
+export var logohint = execMain(function() {
 
 	var msgList = [];
 	var curMsg;
@@ -102,3 +104,5 @@ var logohint = execMain(function() {
 		}
 	};
 });
+
+late.logohint = logohint;

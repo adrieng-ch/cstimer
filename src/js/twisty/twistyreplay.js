@@ -1,4 +1,14 @@
-var replay = execMain(function() {
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { LZString } from "../lib/lzstring.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { puzzleFactory } from "../lib/puzzlefactory.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
+import { tools } from "../tools/tools.js";
+import { late } from "../lib/late.js";
+
+export var replay = execMain(function() {
 
 	var div;
 	var puzzleDiv;
@@ -365,3 +375,5 @@ var replay = execMain(function() {
 		bindDomElem: bindDomElem
 	}
 });
+
+late.replay = replay;

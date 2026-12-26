@@ -1,4 +1,9 @@
-var pat3x3 = (function () {
+import { DEBUG, ISCSTIMER } from "./utillib.js";
+import { mathlib } from "./mathlib.js";
+import { grouplib } from "./grouplib.js";
+import { late } from "./late.js";
+
+export var pat3x3 = (function () {
     var bitCount = mathlib.bitCount;
 
     function iterFill(
@@ -269,7 +274,7 @@ var pat3x3 = (function () {
         }
 
         function drawCube() {
-            var imgSize = kernel.getProp("imgSize") / 48;
+            var imgSize = late.kernel.getProp("imgSize") / 48;
             canvas.width(39 * imgSize + "em");
             canvas.height(29 * imgSize + "em");
             canvas.attr("width", ((39 * 3) / 9) * width + 1);
@@ -300,7 +305,7 @@ var pat3x3 = (function () {
         function selectChange() {
             var state = selectPre.val();
             selectPre.val("");
-            kernel.blur();
+            late.kernel.blur();
             if (state == "") {
                 return;
             }
@@ -313,7 +318,7 @@ var pat3x3 = (function () {
                     return;
                 }
                 if (!stateRE.exec(state)) {
-                    logohint.push(LGHINT_INVALID);
+                    late.logohint.push(LGHINT_INVALID);
                     return;
                 }
             }

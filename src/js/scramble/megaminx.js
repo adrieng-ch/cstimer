@@ -1,3 +1,7 @@
+import { mathlib } from "../lib/mathlib.js";
+import { mgmsolver } from "../solver/megaminx.js";
+import { scrMgr } from "./scramble.js";
+
 (function () {
     "use strict";
 

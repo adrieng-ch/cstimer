@@ -1,4 +1,11 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { pat3x3 } from "../lib/pat3x3.js";
+import { kernel } from "../kernel.js";
+import { scrMgr } from "../scramble/scramble.js";
+import { scramble_333 } from "../scramble/scramble_333_edit.js";
+import { tools } from "./tools.js";
+
 execMain(function() {
 	var resultSpan = $('<span>');
 	var presets = {

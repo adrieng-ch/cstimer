@@ -1,6 +1,7 @@
-"use strict";
+import { DEBUG } from "./utillib.js";
+import { isaac } from "./isaac.js";
 
-var mathlib = (function () {
+export var mathlib = (function () {
     var Cnk = [],
         fact = [1];
     for (var i = 0; i < 32; ++i) {

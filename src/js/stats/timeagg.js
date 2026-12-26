@@ -1,6 +1,6 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
 
-var TimeAgg = execMain(function() {
+export var TimeAgg = execMain(function() {
 
 	function TimeAgg(timesAt, timeAt) {
 		this.timesAt = timesAt;

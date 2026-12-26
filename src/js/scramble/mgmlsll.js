@@ -1,3 +1,6 @@
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+
 (function () {
     /*
            3

@@ -1,3 +1,11 @@
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { pat3x3 } from "../lib/pat3x3.js";
+import { min2phase } from "../lib/min2phase.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { tools } from "./tools.js";
+
 (function() {
 "use strict";
 

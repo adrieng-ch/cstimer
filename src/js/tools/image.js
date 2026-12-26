@@ -1,6 +1,14 @@
-"use strict";
+import { DEBUG, ISCSTIMER, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { poly3d } from "../lib/poly3dlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { sq1 } from "../scramble/scramble_sq1_new.js";
+import { clock } from "../scramble/clock.js";
+import { tools } from "./tools.js";
+import { late } from "../lib/late.js";
 
-var image = (function() {
+export var image = (function() {
 
 	var img;
 	var hsq3 = Math.sqrt(3) / 2;
@@ -1079,7 +1087,7 @@ var image = (function() {
 			}
 			recons[1] = recons[1].join(' ');
 			img.reclk(function(recons) {
-				replay.popupReplay.apply(null, recons);
+				late.replay.popupReplay.apply(null, recons);
 			}.bind(null, recons));
 		} else {
 			img.reclk(function(svg, scale) {
@@ -1120,3 +1128,5 @@ var image = (function() {
 		sqllImage: sq1Image.llImage
 	}
 })();
+
+late.image = image;

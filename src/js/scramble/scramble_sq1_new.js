@@ -1,6 +1,8 @@
-"use strict";
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+import { late } from "../lib/late.js";
 
-var sq1 = (function (setNPerm, getNPerm, circle, rn) {
+export var sq1 = (function (setNPerm, getNPerm, circle, rn) {
     function SqCubie() {
         this.ul = 0x011233; // 0 UB, 1 UBL, 2 UL, 3 UFL
         this.ur = 0x455677; // 4 UF, 5 UFR, 6 UR, 7 UBR
@@ -1132,7 +1134,7 @@ var sq1 = (function (setNPerm, getNPerm, circle, rn) {
         if (!canvas) {
             return [cc, false, null];
         }
-        image.sqllImage(cc, false, canvas);
+        late.image.sqllImage(cc, false, canvas);
     }
 
     scrMgr.reg("sqrs", square1SolverGetRandomScramble);

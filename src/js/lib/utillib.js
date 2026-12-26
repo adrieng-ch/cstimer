@@ -1,18 +1,18 @@
-"use strict";
+import { late } from "./late.js";
 
-const isInNode =
+export const isInNode =
     typeof process === "object" &&
-    typeof require === "function" &&
-    typeof global === "object";
-const isInWorker =
+    typeof global === "object" &&
+    typeof document === "undefined";
+export const isInWorker =
     (typeof WorkerGlobalScope !== "undefined" &&
         self instanceof WorkerGlobalScope) ||
     isInNode;
 
-/** @define {boolean} */
-const ISCSTIMER = true;
+// false in the npm module, see build.js
+export const ISCSTIMER = import.meta.env?.MODE !== "module";
 
-function execBoth(funcMain, funcWorker, params) {
+export function execBoth(funcMain, funcWorker, params) {
     if (!isInWorker && funcMain) {
         return funcMain.apply(this, params || []);
     }
@@ -23,12 +23,12 @@ function execBoth(funcMain, funcWorker, params) {
 }
 
 //execute function only in worker
-function execWorker(func, params) {
+export function execWorker(func, params) {
     return execBoth(undefined, func, params);
 }
 
 //execute function only in main
-function execMain(func, params) {
+export function execMain(func, params) {
     return execBoth(func, undefined, params);
 }
 
@@ -669,7 +669,7 @@ ISCSTIMER &&
                     alert(msg);
                 } catch (e) {}
                 if ($.now() - tt < 20) {
-                    logohint.push(msg);
+                    late.logohint.push(msg);
                 }
             };
 
@@ -684,7 +684,7 @@ ISCSTIMER &&
                         lastMsg = null;
                         return true;
                     }
-                    logohint.push(msg);
+                    late.logohint.push(msg);
                     lastMsg = msg;
                 }
                 return ret;
@@ -699,14 +699,14 @@ ISCSTIMER &&
                 if (!ret && $.now() - tt < 20) {
                     if (msg == lastMsg) {
                         lastMsg = null;
-                        logohint.push(
+                        late.logohint.push(
                             $.format(LGHINT_USEDEFAULT, [
                                 "[" + (val || "") + "]",
                             ]),
                         );
                         return val || null;
                     }
-                    logohint.push(LGHINT_POPUPBLOCK);
+                    late.logohint.push(LGHINT_POPUPBLOCK);
                     lastMsg = msg;
                 }
                 return ret;
@@ -759,13 +759,11 @@ ISCSTIMER &&
         }
     });
 
-/** @define {boolean} */
-const DEBUGM = true;
-/** @define {boolean} */
-const DEBUGWK = false;
-const DEBUG =
+export const DEBUGM = !!import.meta.env?.DEV;
+export const DEBUGWK = false;
+export const DEBUG =
     ISCSTIMER && (isInWorker ? DEBUGWK : DEBUGM && !!$.urlParam("debug"));
-var DEBUGBL = false; // for debugging bluetooth
+export var DEBUGBL = false; // for debugging bluetooth
 
 (function () {
     $.svg = (function () {

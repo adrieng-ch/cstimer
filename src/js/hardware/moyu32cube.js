@@ -1,3 +1,10 @@
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { LZString } from "../lib/lzstring.js";
+import { kernel } from "../kernel.js";
+import { GiikerCube } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 execMain(function () {
     var _gatt;
     var _service;
@@ -65,11 +72,11 @@ execMain(function () {
 
     function sendRequest(req) {
         if (!_chrct_write) {
-            giikerutil.log("[Moyu32Cube] sendRequest cannot find write chrct");
+            late.giikerutil.log("[Moyu32Cube] sendRequest cannot find write chrct");
             return;
         }
         var encodedReq = encode(req.slice());
-        giikerutil.log("[Moyu32Cube] sendRequest", req, encodedReq);
+        late.giikerutil.log("[Moyu32Cube] sendRequest", req, encodedReq);
         return _chrct_write.writeValue(new Uint8Array(encodedReq).buffer);
     }
 
@@ -98,14 +105,14 @@ execMain(function () {
         }
         for (var id of MOYU32_CIC_LIST) {
             if (mfData.has(id)) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[Moyu32Cube] found Manufacturer Data under CIC = 0x" +
                         id.toString(16).padStart(4, "0"),
                 );
                 return mfData.get(id);
             }
         }
-        giikerutil.log("[Moyu32Cube] Looks like this cube has new unknown CIC");
+        late.giikerutil.log("[Moyu32Cube] Looks like this cube has new unknown CIC");
     }
 
     /**
@@ -174,7 +181,7 @@ execMain(function () {
                 ":" +
                 deviceName.slice(11, 13);
         }
-        deviceMac = giikerutil.reqMacAddr(
+        deviceMac = late.giikerutil.reqMacAddr(
             forcePrompt,
             isWrongKey,
             deviceMac,
@@ -191,7 +198,7 @@ execMain(function () {
     function init(device) {
         clear();
         deviceName = device.name.trim();
-        giikerutil.log("[Moyu32Cube] start init device");
+        late.giikerutil.log("[Moyu32Cube] start init device");
         return GiikerCube.waitForAdvs()
             .then(function (mfData) {
                 var dataView = getManufacturerDataBytes(mfData);
@@ -213,14 +220,14 @@ execMain(function () {
             })
             .then(
                 function (mac) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[Moyu32Cube] init, found cube bluetooth hardware MAC = " +
                             mac,
                     );
                     deviceMac = mac;
                 },
                 function (err) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[Moyu32Cube] init, unable to automatically determine cube MAC, error code = " +
                             err,
                     );
@@ -235,14 +242,14 @@ execMain(function () {
             })
             .then(function (service) {
                 _service = service;
-                giikerutil.log(
+                late.giikerutil.log(
                     "[Moyu32Cube] got primary service",
                     SERVICE_UUID,
                 );
                 return _service.getCharacteristics();
             })
             .then(function (chrcts) {
-                giikerutil.log("[Moyu32Cube] find chrcts", chrcts);
+                late.giikerutil.log("[Moyu32Cube] find chrcts", chrcts);
                 _chrct_read = GiikerCube.findUUID(chrcts, CHRT_UUID_READ);
                 _chrct_write = GiikerCube.findUUID(chrcts, CHRT_UUID_WRITE);
                 if (!_chrct_read) {
@@ -278,7 +285,7 @@ execMain(function () {
 
     function initCubeState() {
         var locTime = $.now();
-        giikerutil.log("[Moyu32Cube] initialising cube state");
+        late.giikerutil.log("[Moyu32Cube] initialising cube state");
         GiikerCube.callback(latestFacelet, [], [null, locTime], deviceName);
         prevCubie.fromFacelet(latestFacelet);
         prevMoveCnt = moveCnt;
@@ -287,7 +294,7 @@ execMain(function () {
         ) {
             var rst = kernel.getProp("giiRST");
             if (rst == "a" || (rst == "p" && confirm(CONFIRM_GIIRST))) {
-                giikerutil.markSolved();
+                late.giikerutil.markSolved();
             }
         }
     }
@@ -302,7 +309,7 @@ execMain(function () {
         var msgType = parseInt(value.slice(0, 8), 2);
         if (msgType == 161) {
             // info
-            giikerutil.log("[Moyu32Cube] received hardware info event", value);
+            late.giikerutil.log("[Moyu32Cube] received hardware info event", value);
             var devName = "";
             for (var i = 0; i < 8; i++)
                 devName += String.fromCharCode(
@@ -316,9 +323,9 @@ execMain(function () {
                 parseInt(value.slice(88, 96), 2) +
                 "." +
                 parseInt(value.slice(96, 104), 2);
-            giikerutil.log("[Moyu32Cube] Hardware Version", hardwareVersion);
-            giikerutil.log("[Moyu32Cube] Software Version", softwareVersion);
-            giikerutil.log("[Moyu32Cube] Device Name", devName);
+            late.giikerutil.log("[Moyu32Cube] Hardware Version", hardwareVersion);
+            late.giikerutil.log("[Moyu32Cube] Software Version", softwareVersion);
+            late.giikerutil.log("[Moyu32Cube] Device Name", devName);
         } else if (msgType == 163) {
             // state (facelets)
             if (prevMoveCnt == -1) {
@@ -330,7 +337,7 @@ execMain(function () {
         } else if (msgType == 164) {
             // battery level
             batteryLevel = parseInt(value.slice(8, 16), 2);
-            giikerutil.updateBattery([batteryLevel, deviceName]);
+            late.giikerutil.updateBattery([batteryLevel, deviceName]);
         } else if (msgType == 165) {
             // move
             moveCnt = parseInt(value.slice(88, 96), 2);
@@ -359,7 +366,7 @@ execMain(function () {
     function updateMoveTimes(locTime) {
         var moveDiff = (moveCnt - prevMoveCnt) & 0xff;
         moveDiff > 1 &&
-            giikerutil.log(
+            late.giikerutil.log(
                 "[Moyu32Cube] bluetooth event was lost, moveDiff = " + moveDiff,
             );
         prevMoveCnt = moveCnt;
@@ -371,7 +378,7 @@ execMain(function () {
             calcTs += timeOffs[i];
         }
         if (!deviceTime || Math.abs(locTime - calcTs) > 2000) {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[Moyu32Cube] time adjust",
                 locTime - calcTs,
                 "@",
@@ -398,7 +405,7 @@ execMain(function () {
             var tmp = curCubie;
             curCubie = prevCubie;
             prevCubie = tmp;
-            giikerutil.log("[Moyu32Cube] move", prevMoves[i], timeOffs[i]);
+            late.giikerutil.log("[Moyu32Cube] move", prevMoves[i], timeOffs[i]);
         }
         deviceTimeOffset = locTime - deviceTime;
     }

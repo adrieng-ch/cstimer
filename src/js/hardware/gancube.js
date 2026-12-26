@@ -1,3 +1,11 @@
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { LZString } from "../lib/lzstring.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
+import { GiikerCube } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 execMain(function () {
     var _gatt;
     var _service_data;
@@ -82,7 +90,7 @@ execMain(function () {
     }
 
     function v1init() {
-        giikerutil.log("[gancube] v1init start");
+        late.giikerutil.log("[gancube] v1init start");
         return _service_meta
             .getCharacteristic(CHRCT_UUID_VERSION)
             .then(function (chrct) {
@@ -93,7 +101,7 @@ execMain(function () {
                     (value.getUint8(0) << 16) |
                     (value.getUint8(1) << 8) |
                     value.getUint8(2);
-                giikerutil.log("[gancube] version", version.toString(16));
+                late.giikerutil.log("[gancube] version", version.toString(16));
                 decoder = null;
                 if (version > 0x010007 && (version & 0xfffe00) == 0x010000) {
                     return _service_meta
@@ -107,7 +115,7 @@ execMain(function () {
                                 logohint.push(LGHINT_BTNOTSUP);
                                 return;
                             }
-                            giikerutil.log(
+                            late.giikerutil.log(
                                 "[gancube] key",
                                 JSON.stringify(key),
                             );
@@ -122,7 +130,7 @@ execMain(function () {
                 return _service_data.getCharacteristics();
             })
             .then(function (chrcts) {
-                giikerutil.log("[gancube] v1init find chrcts", chrcts);
+                late.giikerutil.log("[gancube] v1init find chrcts", chrcts);
                 _chrct_f2 = GiikerCube.findUUID(chrcts, CHRCT_UUID_F2);
                 _chrct_f5 = GiikerCube.findUUID(chrcts, CHRCT_UUID_F5);
                 _chrct_f6 = GiikerCube.findUUID(chrcts, CHRCT_UUID_F6);
@@ -138,18 +146,18 @@ execMain(function () {
         }
         for (var id of GAN_CIC_LIST) {
             if (mfData.has(id)) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube] found Manufacturer Data under CIC = 0x" +
                         id.toString(16).padStart(4, "0"),
                 );
                 return new DataView(mfData.get(id).buffer.slice(0, 9));
             }
         }
-        giikerutil.log("[gancube] Looks like this cube has new unknown CIC");
+        late.giikerutil.log("[gancube] Looks like this cube has new unknown CIC");
     }
 
     function v2initKey(forcePrompt, isWrongKey, ver) {
-        var mac = giikerutil.reqMacAddr(
+        var mac = late.giikerutil.reqMacAddr(
             forcePrompt,
             isWrongKey,
             deviceMac,
@@ -184,11 +192,11 @@ execMain(function () {
 
     function v2sendRequest(req) {
         if (!_chrct_v2write) {
-            giikerutil.log("[gancube] v2sendRequest cannot find v2write chrct");
+            late.giikerutil.log("[gancube] v2sendRequest cannot find v2write chrct");
             return;
         }
         var encodedReq = encode(req.slice());
-        giikerutil.log("[gancube] v2sendRequest", req, encodedReq);
+        late.giikerutil.log("[gancube] v2sendRequest", req, encodedReq);
         return _chrct_v2write.writeValue(new Uint8Array(encodedReq).buffer);
     }
 
@@ -211,28 +219,28 @@ execMain(function () {
     }
 
     function v2init(ver) {
-        giikerutil.log("[gancube] v2init start");
+        late.giikerutil.log("[gancube] v2init start");
         keyCheck = 0;
         v2initKey(true, false, ver);
         return _service_v2data
             .getCharacteristics()
             .then(function (chrcts) {
-                giikerutil.log("[gancube] v2init find chrcts", chrcts);
+                late.giikerutil.log("[gancube] v2init find chrcts", chrcts);
                 _chrct_v2read = GiikerCube.findUUID(chrcts, CHRCT_UUID_V2READ);
                 _chrct_v2write = GiikerCube.findUUID(
                     chrcts,
                     CHRCT_UUID_V2WRITE,
                 );
                 if (!_chrct_v2read) {
-                    giikerutil.log("[gancube] v2init cannot find v2read chrct");
+                    late.giikerutil.log("[gancube] v2init cannot find v2read chrct");
                 }
             })
             .then(function () {
-                giikerutil.log("[gancube] v2init v2read start notifications");
+                late.giikerutil.log("[gancube] v2init v2read start notifications");
                 return _chrct_v2read.startNotifications();
             })
             .then(function () {
-                giikerutil.log("[gancube] v2init v2read notification started");
+                late.giikerutil.log("[gancube] v2init v2read notification started");
                 return _chrct_v2read.addEventListener(
                     "characteristicvaluechanged",
                     onStateChangedV2,
@@ -251,11 +259,11 @@ execMain(function () {
 
     function v3sendRequest(req) {
         if (!_chrct_v3write) {
-            giikerutil.log("[gancube] v3sendRequest cannot find v3write chrct");
+            late.giikerutil.log("[gancube] v3sendRequest cannot find v3write chrct");
             return;
         }
         var encodedReq = encode(req.slice());
-        giikerutil.log("[gancube] v3sendRequest", req, encodedReq);
+        late.giikerutil.log("[gancube] v3sendRequest", req, encodedReq);
         return _chrct_v3write.writeValue(new Uint8Array(encodedReq).buffer);
     }
 
@@ -279,28 +287,28 @@ execMain(function () {
     }
 
     function v3init() {
-        giikerutil.log("[gancube] v3init start");
+        late.giikerutil.log("[gancube] v3init start");
         keyCheck = 0;
         v2initKey(true, false, 0);
         return _service_v3data
             .getCharacteristics()
             .then(function (chrcts) {
-                giikerutil.log("[gancube] v3init find chrcts", chrcts);
+                late.giikerutil.log("[gancube] v3init find chrcts", chrcts);
                 _chrct_v3read = GiikerCube.findUUID(chrcts, CHRCT_UUID_V3READ);
                 _chrct_v3write = GiikerCube.findUUID(
                     chrcts,
                     CHRCT_UUID_V3WRITE,
                 );
                 if (!_chrct_v3read) {
-                    giikerutil.log("[gancube] v3init cannot find v3read chrct");
+                    late.giikerutil.log("[gancube] v3init cannot find v3read chrct");
                 }
             })
             .then(function () {
-                giikerutil.log("[gancube] v3init v3read start notifications");
+                late.giikerutil.log("[gancube] v3init v3read start notifications");
                 return _chrct_v3read.startNotifications();
             })
             .then(function () {
-                giikerutil.log("[gancube] v3init v3read notification started");
+                late.giikerutil.log("[gancube] v3init v3read notification started");
                 return _chrct_v3read.addEventListener(
                     "characteristicvaluechanged",
                     onStateChangedV3,
@@ -319,11 +327,11 @@ execMain(function () {
 
     function v4sendRequest(req) {
         if (!_chrct_v4write) {
-            giikerutil.log("[gancube] v4sendRequest cannot find v4write chrct");
+            late.giikerutil.log("[gancube] v4sendRequest cannot find v4write chrct");
             return;
         }
         var encodedReq = encode(req.slice());
-        giikerutil.log("[gancube] v4sendRequest", req, encodedReq);
+        late.giikerutil.log("[gancube] v4sendRequest", req, encodedReq);
         return _chrct_v4write.writeValue(new Uint8Array(encodedReq).buffer);
     }
 
@@ -351,28 +359,28 @@ execMain(function () {
     }
 
     function v4init() {
-        giikerutil.log("[gancube] v4init start", is251 ? "(251 UI)" : "");
+        late.giikerutil.log("[gancube] v4init start", is251 ? "(251 UI)" : "");
         keyCheck = 0;
         v2initKey(true, false, is251 ? 2 : 0);
         return _service_v4data
             .getCharacteristics()
             .then(function (chrcts) {
-                giikerutil.log("[gancube] v4init find chrcts", chrcts);
+                late.giikerutil.log("[gancube] v4init find chrcts", chrcts);
                 _chrct_v4read = GiikerCube.findUUID(chrcts, CHRCT_UUID_V4READ);
                 _chrct_v4write = GiikerCube.findUUID(
                     chrcts,
                     CHRCT_UUID_V4WRITE,
                 );
                 if (!_chrct_v4read) {
-                    giikerutil.log("[gancube] v4init cannot find v4read chrct");
+                    late.giikerutil.log("[gancube] v4init cannot find v4read chrct");
                 }
             })
             .then(function () {
-                giikerutil.log("[gancube] v4init v4read start notifications");
+                late.giikerutil.log("[gancube] v4init v4read start notifications");
                 return _chrct_v4read.startNotifications();
             })
             .then(function () {
-                giikerutil.log("[gancube] v4init v4read notification started");
+                late.giikerutil.log("[gancube] v4init v4read notification started");
                 return _chrct_v4read.addEventListener(
                     "characteristicvaluechanged",
                     onStateChangedV4,
@@ -395,7 +403,7 @@ execMain(function () {
         is251 = /^(GAN251Ui|GAN251UI|gan251ui|GANic251|ganic251)/i.test(
             deviceName || "",
         );
-        giikerutil.log("[gancube] init gan cube start", is251 ? "251 UI" : "");
+        late.giikerutil.log("[gancube] init gan cube start", is251 ? "251 UI" : "");
         return GiikerCube.waitForAdvs()
             .then(function (mfData) {
                 var dataView = getManufacturerDataBytes(mfData);
@@ -417,14 +425,14 @@ execMain(function () {
             })
             .then(
                 function (mac) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[gancube] init, found cube bluetooth hardware MAC = " +
                             mac,
                     );
                     deviceMac = mac;
                 },
                 function (err) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[gancube] init, unable to automatically determine cube MAC, error code = " +
                             err,
                     );
@@ -492,7 +500,7 @@ execMain(function () {
 
     function initCubeState() {
         var locTime = $.now();
-        giikerutil.log("[gancube]", "init cube state");
+        late.giikerutil.log("[gancube]", "init cube state");
         GiikerCube.callback(
             latestFacelet,
             [],
@@ -507,7 +515,7 @@ execMain(function () {
         ) {
             var rst = kernel.getProp("giiRST");
             if (rst == "a" || (rst == "p" && confirm(CONFIRM_GIIRST))) {
-                giikerutil.markSolved();
+                late.giikerutil.markSolved();
             }
         }
     }
@@ -544,7 +552,7 @@ execMain(function () {
     function updateMoveTimes(locTime, isV2) {
         var moveDiff = (moveCnt - prevMoveCnt) & 0xff;
         moveDiff > 1 &&
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "bluetooth event was lost, moveDiff = " + moveDiff,
             );
@@ -559,7 +567,7 @@ execMain(function () {
             calcTs += timeOffs[i];
         }
         if (!deviceTime || Math.abs(locTime - calcTs) > 2000) {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "time adjust",
                 locTime - calcTs,
@@ -588,7 +596,7 @@ execMain(function () {
             var tmp = curCubie;
             curCubie = prevCubie;
             prevCubie = tmp;
-            giikerutil.log("[gancube] move", prevMoves[i], timeOffs[i]);
+            late.giikerutil.log("[gancube] move", prevMoves[i], timeOffs[i]);
         }
         deviceTimeOffset = locTime - deviceTime;
     }
@@ -623,18 +631,18 @@ execMain(function () {
                     })
                     .then(function (isUpdated) {
                         if (isUpdated) {
-                            giikerutil.log(
+                            late.giikerutil.log(
                                 "[gancube]",
                                 "facelet state calc",
                                 prevCubie.toFaceCube(),
                             );
-                            giikerutil.log(
+                            late.giikerutil.log(
                                 "[gancube]",
                                 "facelet state read",
                                 latestFacelet,
                             );
                             if (prevCubie.toFaceCube() != latestFacelet) {
-                                giikerutil.log(
+                                late.giikerutil.log(
                                     "[gancube]",
                                     "Cube state check error",
                                 );
@@ -692,7 +700,7 @@ execMain(function () {
             // gyro
         } else if (mode == 2) {
             // cube move
-            giikerutil.log("[gancube]", "v2 received move event", value);
+            late.giikerutil.log("[gancube]", "v2 received move event", value);
             moveCnt = parseInt(value.slice(4, 12), 2);
             if (moveCnt == prevMoveCnt || prevMoveCnt == -1) {
                 return;
@@ -719,7 +727,7 @@ execMain(function () {
             }
         } else if (mode == 4) {
             // cube state
-            giikerutil.log("[gancube]", "v2 received facelets event", value);
+            late.giikerutil.log("[gancube]", "v2 received facelets event", value);
             if (prevMoveCnt != -1) return;
             moveCnt = parseInt(value.slice(4, 12), 2);
             var cc = new mathlib.CubieCube();
@@ -742,11 +750,11 @@ execMain(function () {
             cc.ea[11] = echk;
             if (cc.verify() != 0) {
                 keyCheck++;
-                giikerutil.log("[gancube]", "v2 facelets state verify error");
+                late.giikerutil.log("[gancube]", "v2 facelets state verify error");
                 return;
             }
             latestFacelet = cc.toFaceCube();
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v2 facelets event state parsed",
                 latestFacelet,
@@ -754,7 +762,7 @@ execMain(function () {
             initCubeState();
         } else if (mode == 5) {
             // hardware info
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v2 received hardware info event",
                 value,
@@ -773,17 +781,17 @@ execMain(function () {
                     parseInt(value.slice(40 + i * 8, 48 + i * 8), 2),
                 );
             var gyroEnabled = 1 === parseInt(value.slice(104, 105), 2);
-            giikerutil.log("[gancube]", "Hardware Version", hardwareVersion);
-            giikerutil.log("[gancube]", "Software Version", softwareVersion);
-            giikerutil.log("[gancube]", "Device Name", devName);
-            giikerutil.log("[gancube]", "Gyro Enabled", gyroEnabled);
+            late.giikerutil.log("[gancube]", "Hardware Version", hardwareVersion);
+            late.giikerutil.log("[gancube]", "Software Version", softwareVersion);
+            late.giikerutil.log("[gancube]", "Device Name", devName);
+            late.giikerutil.log("[gancube]", "Gyro Enabled", gyroEnabled);
         } else if (mode == 9) {
             // battery
-            giikerutil.log("[gancube]", "v2 received battery event", value);
+            late.giikerutil.log("[gancube]", "v2 received battery event", value);
             batteryLevel = parseInt(value.slice(8, 16), 2);
-            giikerutil.updateBattery([batteryLevel, deviceName + "*"]);
+            late.giikerutil.updateBattery([batteryLevel, deviceName + "*"]);
         } else {
-            giikerutil.log("[gancube]", "v2 received unknown event", value);
+            late.giikerutil.log("[gancube]", "v2 received unknown event", value);
         }
     }
 
@@ -801,7 +809,7 @@ execMain(function () {
 
     function injectLostMoveToBuffer(move) {
         if (moveBuffer.length > 0) {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "trying to inject lost move",
                 prevMoveCnt,
@@ -821,7 +829,7 @@ execMain(function () {
             // Lost moves should be injected in reverse order, so just put suitable move on buffer head
             if (move[0] == ((moveBuffer[0][0] - 1) & 0xff)) {
                 moveBuffer.unshift(move);
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube]",
                     "lost move recovered",
                     move[0],
@@ -829,7 +837,7 @@ execMain(function () {
                 );
             }
         } else {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "trying to inject lost move (empty buffer)",
                 prevMoveCnt,
@@ -840,7 +848,7 @@ execMain(function () {
                 isMoveNumberInRange(prevMoveCnt, moveCnt, move[0], false, true)
             ) {
                 moveBuffer.unshift(move);
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube]",
                     "lost move recovered (empty buffer)",
                     move[0],
@@ -876,7 +884,7 @@ execMain(function () {
         req[3] = 0;
         req[4] = numberOfMoves;
         req[5] = 0;
-        giikerutil.log(
+        late.giikerutil.log(
             "[gancube]",
             "requesting move history",
             prevMoveCnt,
@@ -913,7 +921,7 @@ execMain(function () {
         while (moveBuffer.length > 0) {
             var diff = (moveBuffer[0][0] - prevMoveCnt) & 0xff;
             if (diff > 1) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube]",
                     "lost move detected",
                     prevMoveCnt,
@@ -952,7 +960,7 @@ execMain(function () {
                 curCubie = prevCubie;
                 prevCubie = tmp;
                 prevMoveCnt = move[0];
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube]",
                     "move evicted from fifo buffer",
                     move[0],
@@ -963,7 +971,7 @@ execMain(function () {
             }
         }
         if (moveBuffer.length > 16) {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "something wrong, moves are not evicted from buffer, force cube disconnection",
                 prevMoveCnt,
@@ -992,14 +1000,14 @@ execMain(function () {
         var mode = parseInt(value.slice(8, 16), 2);
         var len = parseInt(value.slice(16, 24), 2);
         if (magic != 0x55 || len <= 0) {
-            giikerutil.log("[gancube]", "v3 invalid magic or len", value);
+            late.giikerutil.log("[gancube]", "v3 invalid magic or len", value);
             return;
         }
         if (mode == 1) {
             // cube move
             prevMoveLocTime = locTime;
             moveCnt = parseInt(value.slice(64, 72) + value.slice(56, 64), 2);
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 received move event",
                 prevMoveCnt,
@@ -1021,12 +1029,12 @@ execMain(function () {
                 parseInt(value.slice(74, 80), 2),
             );
             if (axis == -1) {
-                giikerutil.log("[gancube]", "v3 move event invalid axis");
+                late.giikerutil.log("[gancube]", "v3 move event invalid axis");
                 return;
             }
             var move = "URFDLB".charAt(axis) + " '".charAt(pow);
             moveBuffer.push([moveCnt, move, ts, locTime]);
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 move placed to fifo buffer",
                 moveCnt,
@@ -1046,7 +1054,7 @@ execMain(function () {
                     // Debounce the facelet event if there are active cube moves
                     var diff = (moveCnt - prevMoveCnt) & 0xff;
                     if (diff > 0) {
-                        giikerutil.log(
+                        late.giikerutil.log(
                             "[gancube]",
                             "v3 cube state is ahead of the last recorded move",
                             prevMoveCnt,
@@ -1066,7 +1074,7 @@ execMain(function () {
                 }
                 return;
             }
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 processing facelets event",
                 prevMoveCnt,
@@ -1093,11 +1101,11 @@ execMain(function () {
             cc.ea[11] = echk;
             if (cc.verify() != 0) {
                 keyCheck++;
-                giikerutil.log("[gancube]", "v3 facelets state verify error");
+                late.giikerutil.log("[gancube]", "v3 facelets state verify error");
                 return;
             }
             latestFacelet = cc.toFaceCube();
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 facelets event state parsed",
                 latestFacelet,
@@ -1107,7 +1115,7 @@ execMain(function () {
             // move history
             var startMoveCnt = parseInt(value.slice(24, 32), 2);
             var numberOfMoves = (len - 1) * 2;
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 received move history event",
                 startMoveCnt,
@@ -1130,7 +1138,7 @@ execMain(function () {
             evictMoveBuffer(false);
         } else if (mode == 7) {
             // hardware info
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 received hardware info event",
                 value,
@@ -1148,16 +1156,16 @@ execMain(function () {
                 devName += String.fromCharCode(
                     parseInt(value.slice(32 + i * 8, 40 + i * 8), 2),
                 );
-            giikerutil.log("[gancube]", "Hardware Version", hardwareVersion);
-            giikerutil.log("[gancube]", "Software Version", softwareVersion);
-            giikerutil.log("[gancube]", "Device Name", devName);
+            late.giikerutil.log("[gancube]", "Hardware Version", hardwareVersion);
+            late.giikerutil.log("[gancube]", "Software Version", softwareVersion);
+            late.giikerutil.log("[gancube]", "Device Name", devName);
         } else if (mode == 16) {
             // battery
-            giikerutil.log("[gancube]", "v3 received battery event", value);
+            late.giikerutil.log("[gancube]", "v3 received battery event", value);
             batteryLevel = parseInt(value.slice(24, 32), 2);
-            giikerutil.updateBattery([batteryLevel, deviceName + "*"]);
+            late.giikerutil.updateBattery([batteryLevel, deviceName + "*"]);
         } else {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v3 received unknown event",
                 mode,
@@ -1204,7 +1212,7 @@ execMain(function () {
                         value.slice(off + 48, off + 56),
                     2,
                 );
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube]",
                     "v4 received move event",
                     prevMoveCnt,
@@ -1232,7 +1240,7 @@ execMain(function () {
                     );
                 }
                 if (!move) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[gancube]",
                         "v4 move event invalid axis/pow",
                         faceHot,
@@ -1241,7 +1249,7 @@ execMain(function () {
                     break;
                 }
                 moveBuffer.push([moveCnt, move, ts, locTime]);
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gancube]",
                     "v4 move placed to fifo buffer",
                     moveCnt,
@@ -1265,7 +1273,7 @@ execMain(function () {
                     // Debounce the facelet event if there are active cube moves
                     var diff = (moveCnt - prevMoveCnt) & 0xff;
                     if (diff > 0) {
-                        giikerutil.log(
+                        late.giikerutil.log(
                             "[gancube]",
                             "v4 cube state is ahead of the last recorded move",
                             prevMoveCnt,
@@ -1285,7 +1293,7 @@ execMain(function () {
                 }
                 return;
             }
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v4 processing facelets event",
                 prevMoveCnt,
@@ -1312,11 +1320,11 @@ execMain(function () {
             cc.ea[11] = echk;
             if (cc.verify() != 0) {
                 keyCheck++;
-                giikerutil.log("[gancube]", "v4 facelets state verify error");
+                late.giikerutil.log("[gancube]", "v4 facelets state verify error");
                 return;
             }
             latestFacelet = cc.toFaceCube();
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v4 facelets event state parsed",
                 latestFacelet,
@@ -1326,7 +1334,7 @@ execMain(function () {
             // move history
             var startMoveCnt = parseInt(value.slice(16, 24), 2);
             var numberOfMoves = (len - 1) * 2;
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v4 received move history event",
                 startMoveCnt,
@@ -1359,7 +1367,7 @@ execMain(function () {
                     );
                     var month = parseInt(value.slice(40, 48), 2);
                     var day = parseInt(value.slice(48, 56), 2);
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[gancube]",
                         "Product Date",
                         year + "-" + month + "-" + day,
@@ -1371,12 +1379,12 @@ execMain(function () {
                         hwName += String.fromCharCode(
                             parseInt(value.slice(24 + i * 8, 32 + i * 8), 2),
                         );
-                    giikerutil.log("[gancube]", "Hardware Name", hwName);
+                    late.giikerutil.log("[gancube]", "Hardware Name", hwName);
                     break;
                 case 0xfd:
                     var swMajor = parseInt(value.slice(24, 28), 2);
                     var swMinor = parseInt(value.slice(28, 32), 2);
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[gancube]",
                         "Software Version",
                         swMajor + "." + swMinor,
@@ -1385,7 +1393,7 @@ execMain(function () {
                 case 0xfe:
                     var hwMajor = parseInt(value.slice(24, 28), 2);
                     var hwMinor = parseInt(value.slice(28, 32), 2);
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[gancube]",
                         "Hardware Version",
                         hwMajor + "." + hwMinor,
@@ -1394,14 +1402,14 @@ execMain(function () {
             }
         } else if (mode == 0xef) {
             // battery
-            giikerutil.log("[gancube]", "v4 received battery event", value);
+            late.giikerutil.log("[gancube]", "v4 received battery event", value);
             batteryLevel = parseInt(value.slice(8 + len * 8, 16 + len * 8), 2);
-            giikerutil.log("[gancube]", "v4 battery level", batteryLevel);
-            giikerutil.updateBattery([batteryLevel, deviceName + "*"]);
+            late.giikerutil.log("[gancube]", "v4 battery level", batteryLevel);
+            late.giikerutil.updateBattery([batteryLevel, deviceName + "*"]);
         } else if (mode == 0xec) {
             // gyro
         } else {
-            giikerutil.log(
+            late.giikerutil.log(
                 "[gancube]",
                 "v4 received unknown event",
                 mode,

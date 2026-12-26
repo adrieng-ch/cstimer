@@ -1,6 +1,9 @@
-"use strict";
+import { DEBUG, execMain } from "./utillib.js";
+import { mathlib } from "./mathlib.js";
+import { kernel } from "../kernel.js";
+import { late } from "./late.js";
 
-var storage = execMain(function () {
+export var storage = execMain(function () {
     function num2str(val) {
         val = "" + val;
         return String.fromCharCode(47 + val.length) + val;
@@ -337,3 +340,5 @@ var storage = execMain(function () {
         exportAll: exportAll,
     };
 });
+
+late.storage = storage;

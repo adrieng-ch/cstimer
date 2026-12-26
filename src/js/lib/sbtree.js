@@ -1,7 +1,5 @@
-"use strict";
-
 // simplified size-balanced tree introduced by Qifeng Chen
-var sbtree = (function () {
+export var sbtree = (function () {
     var NULL_NODE = null;
 
     class Node {

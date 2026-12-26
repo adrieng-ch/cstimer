@@ -1,6 +1,15 @@
-"use strict";
+import { DEBUG, execMain } from "./lib/utillib.js";
+import { mathlib } from "./lib/mathlib.js";
+import { LZString } from "./lib/lzstring.js";
+import { kernel } from "./kernel.js";
+import { exportFunc } from "./export.js";
+import { logohint } from "./logohint.js";
+import { storage } from "./lib/storage.js";
+import { stats } from "./stats/stats.js";
+import { TimerDataConverter } from "./lib/tdconverter.js";
+import { late } from "./lib/late.js";
 
-var exportExt = execMain(function() {
+export var exportExt = execMain(function() {
 	var wcaLoginUrl = 'https://www.worldcubeassociation.org/oauth/authorize?client_id=63a89d6694b1ea2d7b7cbbe174939a4d2adf8dd26e69acacd1280af7e7727554&response_type=code&scope=public&redirect_uri=' + encodeURI(location.href.split('?')[0]);
 	var gglLoginUrl = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=738060786798-octf9tngnn8ibd6kau587k34au263485.apps.googleusercontent.com&response_type=token&scope=https://www.googleapis.com/auth/drive.appdata&redirect_uri=' + encodeURI(location.href.split('?')[0]);
 	var USER_CANCEL = '__CSTIMER_USER_CANCEL__';
@@ -647,3 +656,5 @@ var exportExt = execMain(function() {
 		wcaLoginUrl: wcaLoginUrl
 	};
 });
+
+late.exportExt = exportExt;

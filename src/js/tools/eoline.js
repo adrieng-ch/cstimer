@@ -1,4 +1,7 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { tools } from "./tools.js";
 
 execMain(function(createMove, edgeMove, createPrun, getPruning) {
 	var fmv = [];

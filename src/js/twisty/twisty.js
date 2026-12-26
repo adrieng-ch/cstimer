@@ -1,3 +1,8 @@
+import { kernel } from "../kernel.js";
+import { THREE, cancelRequestAnimFrame } from "../lib/threemin.js";
+import { PNLTRI } from "../lib/pnltri.js";
+import { late } from "../lib/late.js";
+
 /*
  * twisty.js
  *
@@ -5,7 +10,6 @@
  * Made classy by Jeremy Fleischman, October 7, 2011 during the flight to worlds
  *
  */
-"use strict";
 
 THREE.Ploy = function(points) {
 
@@ -42,7 +46,7 @@ THREE.Ploy = function(points) {
 THREE.Ploy.prototype = new THREE.Geometry;
 THREE.Ploy.prototype.constructor = THREE.Ploy;
 
-window.twistyjs = (function() {
+export var twistyjs = (function() {
 	/****************
 	 *
 	 * Twisty Plugins
@@ -595,3 +599,5 @@ window.twistyjs = (function() {
 	return twistyjs;
 
 })();
+
+late.twistyjs = twistyjs;

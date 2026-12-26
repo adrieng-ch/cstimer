@@ -42,7 +42,7 @@ const upstream = Bun.serve({
 });
 process.env.API_UPSTREAM = upstream.url.origin;
 const PORT = (process.env.PORT = 18190);
-await import("./server.js");
+await import("../docker/server.js");
 afterAll(() => upstream.stop(true));
 
 const get = (path, init) =>

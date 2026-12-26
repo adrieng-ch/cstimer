@@ -1,3 +1,15 @@
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { puzzleFactory } from "../lib/puzzlefactory.js";
+import { kernel } from "../kernel.js";
+import { timer } from "../timer.js";
+import { scramble_333 } from "../scramble/scramble_333_edit.js";
+import { tools } from "../tools/tools.js";
+import { metronome } from "../tools/metronome.js";
+import { GiikerCube } from "../hardware/bluetooth.js";
+import { giikerutil } from "../tools/bluetoothutil.js";
+
 execMain(function(timer) {
 	var enable = false;
 	var enableVRC = false;

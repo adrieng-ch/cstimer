@@ -1,3 +1,10 @@
+import { mathlib } from "../lib/mathlib.js";
+import { grouplib } from "../lib/grouplib.js";
+import { min2phase } from "../lib/min2phase.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { scrMgr } from "./scramble.js";
+import { late } from "../lib/late.js";
+
 /*
 
 scramble_333.js
@@ -9,9 +16,8 @@ Compiled to Javascript using GWT.
 (There may be a lot of redundant code right now, but it's still really fast.)
 
  */
-"use strict";
 
-var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
+export var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
     var Ux1 = 0,
         Ux2 = 1,
         Ux3 = 2,
@@ -405,7 +411,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
             visible[i] =
                 col == "-" ? "G" : "DRBULF".charAt("URFDLB".indexOf(col));
         }
-        image.face3Image(visible.join(""), canvas);
+        late.image.face3Image(visible.join(""), canvas);
     }
 
     var f2l3SlotsMask = cubeutil.toEqus(F2L_MASK);
@@ -491,7 +497,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
         var caze = wvls_map[scrMgr.fixCase(cases, wvlsprobs)];
         var fill = ["DGG", "GDG", "GGD"];
         fill = fill[caze & 3] + fill[(caze >> 8) & 3] + fill[(caze >> 12) & 3];
-        image.llImage.drawImage(
+        late.image.llImage.drawImage(
             "3D6DDDBB0RR21G87G54GU".replace(/[0-9]/g, function (v) {
                 return fill[~~v];
             }),
@@ -544,7 +550,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
             fille[caze[1] & 3] +
             fille[(caze[1] >> 8) & 3] +
             fille[(caze[1] >> 12) & 3];
-        image.llImage.drawImage(
+        late.image.llImage.drawImage(
             "6a0eDR3cR4dUFF21b87f5"
                 .replace(/[0-9]/g, function (v) {
                     return fillc[~~v];
@@ -704,7 +710,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
         if (!canvas) {
             return [face, null, zbnames[cases]];
         }
-        image.llImage.drawImage(face, null, canvas);
+        late.image.llImage.drawImage(face, null, canvas);
     }
 
     var coll_map = [
@@ -807,7 +813,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
         if (!canvas) {
             return [face, null, conames[cases]];
         }
-        image.llImage.drawImage(face, null, canvas);
+        late.image.llImage.drawImage(face, null, canvas);
     }
 
     function getZZLLScramble(type, length, cases, neut) {
@@ -926,7 +932,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
         if (!canvas) {
             return llParam.concat([ttllnames[cases]]);
         }
-        image.llImage.drawImage(llParam[0], llParam[1], canvas);
+        late.image.llImage.drawImage(llParam[0], llParam[1], canvas);
     }
 
     function getLSEScramble() {
@@ -1054,7 +1060,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
         if (!canvas) {
             return llParam.concat([pllnames[cases]]);
         }
-        image.llImage.drawImage(llParam[0], llParam[1], canvas);
+        late.image.llImage.drawImage(llParam[0], llParam[1], canvas);
     }
 
     var oll_map = [
@@ -1147,7 +1153,7 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
         if (!canvas) {
             return [face, null, ollnames[cases]];
         }
-        image.llImage.drawImage(face, null, canvas);
+        late.image.llImage.drawImage(face, null, canvas);
     }
 
     var LLPattern = "012345678cdeRRRRRR9abFFFFFFDDDDDDDDDijkLLLLLLfghBBBBBB";
@@ -1316,12 +1322,12 @@ var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) {
     }
 
     function getEasyCrossScramble(type, length, _, neut) {
-        var cases = cross.getEasyCross(length);
+        var cases = late.cross.getEasyCross(length);
         return getAnyScramble(cases[0], cases[1], 0xffffffff, 0xffffffff, neut);
     }
 
     function getEasyXCrossScramble(type, length, _, neut) {
-        var cases = cross.getEasyXCross(length);
+        var cases = late.cross.getEasyXCross(length);
         return getAnyScramble(cases[0], cases[1], cases[2], cases[3], neut);
     }
 

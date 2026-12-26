@@ -1,4 +1,7 @@
-"use strict";
+import { DEBUG } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+import { late } from "../lib/late.js";
 
 (function () {
     /*
@@ -185,7 +188,7 @@
         if (!canvas) {
             return ["GGG" + l4ecase[3], null, l4ecase[2]];
         }
-        image.pyrllImage("GGG" + l4ecase[3], canvas);
+        late.image.pyrllImage("GGG" + l4ecase[3], canvas);
     }
 
     var top_map = [
@@ -218,7 +221,7 @@
         if (!canvas) {
             return ["GGG" + topcase[3], null, topcase[2]];
         }
-        image.pyrllImage("GGG" + topcase[3], canvas);
+        late.image.pyrllImage("GGG" + topcase[3], canvas);
     }
 
     function getScramble(type) {
@@ -268,7 +271,7 @@
     )("pyrtop", getTopScramble, [topnames, topprobs, getTopImage]);
 })();
 
-var mpyr = (function () {
+export var mpyr = (function () {
     function MpyrCubie(ep, eo, wp, ct, co, cp) {
         this.ep = ep || [0, 1, 2, 3, 4, 5];
         this.eo = eo || [0, 0, 0, 0, 0, 0];

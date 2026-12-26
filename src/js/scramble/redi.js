@@ -1,4 +1,7 @@
-var redi = (function () {
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+
+export var redi = (function () {
     var edgeMoveSwaps = [
         [1, 0, 8], // F
         [2, 1, 9], // L

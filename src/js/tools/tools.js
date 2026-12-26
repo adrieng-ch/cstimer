@@ -1,6 +1,9 @@
-"use strict";
+import { DEBUG, ISCSTIMER, execMain } from "../lib/utillib.js";
+import { extLoader } from "../lib/extloader.js";
+import { kernel } from "../kernel.js";
+import { late } from "../lib/late.js";
 
-var tools = (function() {
+export var tools = (function() {
 	var curScramble = ['-', '', 0];
 
 	function scrambleType(scramble) {
@@ -406,3 +409,5 @@ var tools = (function() {
 	}
 	return ret;
 })();
+
+late.tools = tools;

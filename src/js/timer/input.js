@@ -1,3 +1,8 @@
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { timer } from "../timer.js";
+
 execMain(function(timer) {
 	var input = $('<textarea id="inputTimer" rows="1" />');
 	var lastEmptyTrigger = 0;

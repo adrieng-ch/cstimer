@@ -1,3 +1,8 @@
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { GiikerCube } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 execMain(function () {
     var _gatt;
     var _service;
@@ -91,7 +96,7 @@ execMain(function () {
                 var axis = axisPerm[value.getUint8(3 + i) >> 1];
                 var power = [0, 2][value.getUint8(3 + i) & 1];
                 var m = axis * 3 + power;
-                giikerutil.log(
+                late.giikerutil.log(
                     "[gocube] move",
                     "URFDLB".charAt(axis) + " 2'".charAt(power),
                 );
@@ -132,7 +137,7 @@ execMain(function () {
             }
             var newFacelet = facelet.join("");
             if (newFacelet != curFacelet) {
-                giikerutil.log("[gocube] facelet", newFacelet);
+                late.giikerutil.log("[gocube] facelet", newFacelet);
                 curCubie.fromFacelet(newFacelet);
             }
         } else if (msgType == 3) {
@@ -140,13 +145,13 @@ execMain(function () {
         } else if (msgType == 5) {
             // battery level
             _batteryLevel = value.getUint8(3);
-            giikerutil.log("[gocube] battery level", _batteryLevel);
+            late.giikerutil.log("[gocube] battery level", _batteryLevel);
         } else if (msgType == 7) {
             // offline stats
-            giikerutil.log("[gocube] offline stats", toHexVal(value));
+            late.giikerutil.log("[gocube] offline stats", toHexVal(value));
         } else if (msgType == 8) {
             // cube type
-            giikerutil.log("[gocube] cube type", toHexVal(value));
+            late.giikerutil.log("[gocube] cube type", toHexVal(value));
         }
     }
 

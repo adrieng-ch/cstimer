@@ -1,4 +1,7 @@
-var ftosolver = (function() {
+import { DEBUG, isInWorker } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+
+export var ftosolver = (function() {
 	"use strict";
 	//face-turning octahedron cube w/o identical pieces
 	function FtoCubie(cp, co, ep, uf, rl) {

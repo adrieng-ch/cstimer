@@ -1,6 +1,9 @@
-"use strict";
+import { DEBUG, execMain } from "./lib/utillib.js";
+import { extLoader } from "./lib/extloader.js";
+import { kernel } from "./kernel.js";
+import { late } from "./lib/late.js";
 
-var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSignal) {
+export var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSignal) {
 	var container;
 
 	/**
@@ -294,14 +297,14 @@ var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSig
 				}
 				if (value && value[4] && !isCleared) {
 					reconsDiv.show();
-					var puzzle = typeof value[4][1] == 'string' && value[4][1] || tools.getCurPuzzle() || '333';
-					var moveCnt = puzzle == '333' ? recons.getMoveCnt(value[4][0]) : value[4][2];
+					var puzzle = typeof value[4][1] == 'string' && value[4][1] || late.tools.getCurPuzzle() || '333';
+					var moveCnt = puzzle == '333' ? late.recons.getMoveCnt(value[4][0]) : value[4][2];
 					var txt = STATS_REVIEW;
 					if (moveCnt > 0) {
 						txt = moveCnt + " turns<br>" + ~~(100000 * moveCnt / value[0][1]) / 100.0 + " tps";
 					}
 					reconsSpan.html(txt).reclk(function() {
-						replay.popupReplay(value[1], value[4][0], puzzle);
+						late.replay.popupReplay(value[1], value[4][0], puzzle);
 					});
 				} else {
 					reconsDiv.hide();
@@ -439,9 +442,9 @@ var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSig
 					startTime = now;
 					curTime = [insTime > 17000 ? -1 : (insTime > 15000 ? 2000 : 0)];
 					setStatus(getProp('phases'));
-					if (isTrain && tools.getCurPuzzle() == '333') {
-						var scr = tools.getCurScramble();
-						image.llImage.draw(3, scr[1], trainImg);
+					if (isTrain && late.tools.getCurPuzzle() == '333') {
+						var scr = late.tools.getCurScramble();
+						late.image.llImage.draw(3, scr[1], trainImg);
 					}
 				} else if (status == -4) {
 					startTime = now;
@@ -485,7 +488,7 @@ var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSig
 					lcd.fixDisplay(false, isTrigger);
 					pushSignal('time', curTime);
 				} else if (getProp('phaseBeep')) {
-					metronome.playTick(330);
+					late.metronome.playTick(330);
 				}
 			} else if (isTrigger) {
 				if ((status == (checkUseIns() ? -3 : -1)) && pressreadyId == undefined) {
@@ -544,7 +547,7 @@ var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSig
 				div.empty().append(trainImg);
 			}
 			div.css('height', getProp('timerSize') * $('#logo').width() / 12 + 'px');
-			image.llImage.drawImage("GGGGGGGGGGGGGGGGGGGGG", [], trainImg);
+			late.image.llImage.drawImage("GGGGGGGGGGGGGGGGGGGGG", [], trainImg);
 		}
 
 		var ctrlStatus = 0x0;
@@ -890,3 +893,5 @@ var timer = execMain(function(regListener, regProp, getProp, pretty, ui, pushSig
 		lcd: lcd
 	};
 }, [kernel.regListener, kernel.regProp, kernel.getProp, kernel.pretty, kernel.ui, kernel.pushSignal]);
+
+late.timer = timer;

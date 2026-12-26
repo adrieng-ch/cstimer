@@ -1,6 +1,12 @@
-"use strict";
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { scrMgr } from "../scramble/scramble.js";
+import { scramble_333 } from "../scramble/scramble_333_edit.js";
+import { tools } from "./tools.js";
 
-var bldhelper = execMain(function() {
+export var bldhelper = execMain(function() {
 
 	// bld scramble gen
 	function enumCycles(n, k) {

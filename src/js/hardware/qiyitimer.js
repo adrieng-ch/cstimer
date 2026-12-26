@@ -1,4 +1,6 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { BluetoothTimer } from "./bluetooth.js";
+import { late } from "../lib/late.js";
 
 execMain(function () {
     var CONST = BluetoothTimer.CONST;
@@ -21,14 +23,14 @@ execMain(function () {
         }
         for (var id of QIYI_CIC_LIST) {
             if (mfData.has(id)) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[QiyiTimer] found Manufacturer Data under CIC = 0x" +
                         id.toString(16).padStart(4, "0"),
                 );
                 return mfData.get(id);
             }
         }
-        giikerutil.log("[QiyiTimer] Looks like this cube has new unknown CIC");
+        late.giikerutil.log("[QiyiTimer] Looks like this cube has new unknown CIC");
     }
 
     function sendMessage(sendSN, ackSN, cmd, data) {
@@ -73,7 +75,7 @@ execMain(function () {
                 }.bind(null, curBlock),
             );
         }
-        giikerutil.log("[QiyiTimer] send message to timer", msg);
+        late.giikerutil.log("[QiyiTimer] send message to timer", msg);
         return ret;
     }
 
@@ -100,7 +102,7 @@ execMain(function () {
     var payloadData = [];
 
     function onReadEvent(event) {
-        giikerutil.log("[QiyiTimer] onReadEvent", event);
+        late.giikerutil.log("[QiyiTimer] onReadEvent", event);
         var value = event.target.value;
         var msg = BluetoothTimer.dataViewToBytes(value);
         if (msg[0] != waitPkg) {
@@ -134,7 +136,7 @@ execMain(function () {
         waitPkg = 0;
         payloadData = [];
 
-        giikerutil.log("[QiyiTimer] receive data", data);
+        late.giikerutil.log("[QiyiTimer] receive data", data);
         var len = (data[10] << 8) | data[11];
         if (
             BluetoothTimer.crc16modbus(
@@ -143,7 +145,7 @@ execMain(function () {
                     .concat([data[len + 13], data[len + 12]]),
             ) != 0
         ) {
-            giikerutil.log("[QiyiTimer] crc checked error");
+            late.giikerutil.log("[QiyiTimer] crc checked error");
             return;
         }
         var sendSN =
@@ -155,7 +157,7 @@ execMain(function () {
         if (cmd != 0x1003) {
             return;
         }
-        giikerutil.log("[QiyiTimer] receive 1003 message", data);
+        late.giikerutil.log("[QiyiTimer] receive 1003 message", data);
         var dpId = data[0];
         var dpType = data[1];
         if (dpId == 1 && dpType == 1) {
@@ -191,7 +193,7 @@ execMain(function () {
                 solveTime: solveTime,
             });
         } else {
-            giikerutil.log("[QiyiTimer] unknown data", data);
+            late.giikerutil.log("[QiyiTimer] unknown data", data);
         }
     }
 
@@ -206,7 +208,7 @@ execMain(function () {
 
     function clear(isHardwareEvent) {
         if (readChrct) {
-            giikerutil.log("[QiyiTimer] disconnecting from timer device");
+            late.giikerutil.log("[QiyiTimer] disconnecting from timer device");
             readChrct.removeEventListener(
                 "characteristicvaluechanged",
                 onReadEvent,
@@ -244,29 +246,29 @@ execMain(function () {
             })
             .then(
                 function (mac) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[QiyiTimer] init, found cube bluetooth hardware MAC = " +
                             mac,
                     );
                     deviceMac = mac;
                 },
                 function (err) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[QiyiTimer] init, unable to automatically determine cube MAC, error code = " +
                             err,
                     );
                 },
             )
             .then(function () {
-                giikerutil.log("[QiyiTimer] connecting to GATT server");
+                late.giikerutil.log("[QiyiTimer] connecting to GATT server");
                 return device.gatt.connect();
             })
             .then(function (gatt) {
-                giikerutil.log("[QiyiTimer] getting timer primary service");
+                late.giikerutil.log("[QiyiTimer] getting timer primary service");
                 return gatt.getPrimaryService(SERVICE_UUID);
             })
             .then(function (service) {
-                giikerutil.log("[QiyiTimer] getting timer characteristic");
+                late.giikerutil.log("[QiyiTimer] getting timer characteristic");
                 return service.getCharacteristics();
             })
             .then(function (chrcts) {
@@ -277,7 +279,7 @@ execMain(function () {
                         "[QiyiTimer] Cannot find required characteristics",
                     );
                 }
-                giikerutil.log(
+                late.giikerutil.log(
                     "[QiyiTimer] start listening to state characteristic value updates",
                 );
                 readChrct.addEventListener(
@@ -301,7 +303,7 @@ execMain(function () {
                         ":" +
                         m[1].slice(2, 4);
                 }
-                deviceMac = giikerutil.reqMacAddr(
+                deviceMac = late.giikerutil.reqMacAddr(
                     true,
                     false,
                     deviceMac,

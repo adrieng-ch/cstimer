@@ -1,4 +1,10 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { scramble } from "../scramble/scramble.js";
+import { storage } from "../lib/storage.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
 
 execMain(function() {
 	var dlyOStr1 = TOOLS_DLYSTAT_OPT1.split('|');
@@ -466,9 +472,9 @@ execMain(function() {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
-			tools.regTool('dlyheat', TOOLS_DLYSTAT + '>' + 'Heat Map', execFunc.bind(undefined, true));
-			tools.regTool('dlystat', TOOLS_DLYSTAT + '>' + 'Table', execFunc.bind(undefined, false));
+		if (typeof late.tools != "undefined") {
+			late.tools.regTool('dlyheat', TOOLS_DLYSTAT + '>' + 'Heat Map', execFunc.bind(undefined, true));
+			late.tools.regTool('dlystat', TOOLS_DLYSTAT + '>' + 'Table', execFunc.bind(undefined, false));
 		}
 		kernel.regListener('dlystat', 'property', procDlystatProperty, /^(sessionData|session)$/);
 		stats.regUtil('dlystat', function(msg) {

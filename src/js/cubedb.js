@@ -1,4 +1,7 @@
-"use strict";
+import { DEBUG, execMain } from "./lib/utillib.js";
+import { mathlib } from "./lib/mathlib.js";
+import { kernel } from "./kernel.js";
+import { late } from "./lib/late.js";
 
 /**
  * One-way sync to a self-hosted cube-db server.
@@ -6,7 +9,7 @@
  * 1000 solves, and uploads only the chunks the server does not have.
  * Inactive until a server and token are set in the export dialog.
  */
-var cubedb = execMain(function() {
+export var cubedb = execMain(function() {
 	var KEY = 'cubeDb'; // also listed in kernel.js cleanLocalStorage and export.js loadData
 	var CHUNK = 1000;
 	var SYNC_DELAY = 3000;
@@ -96,7 +99,7 @@ var cubedb = execMain(function() {
 
 	// Never compete with a running solve or inspection for CPU time.
 	function isBusy() {
-		var status = timer.status();
+		var status = late.timer.status();
 		return status != -1 && status != 0;
 	}
 
@@ -215,7 +218,7 @@ var cubedb = execMain(function() {
 		var cfg = getCfg();
 		var gen = changes;
 		var names = sessionNames();
-		return storage.exportAll().then(function(exportObj) {
+		return late.storage.exportAll().then(function(exportObj) {
 			var sources = {};
 			return hashSessions(exportObj, sources).then(function(manifest) {
 				return upload(cfg, exportObj, manifest, sources, confirmed);
@@ -259,14 +262,14 @@ var cubedb = execMain(function() {
 			cfg = getCfg();
 			if (error) {
 				if (manual || !failed) { // do not nag on every retry
-					logohint.push('cube-db: ' + error);
+					late.logohint.push('cube-db: ' + error);
 				}
 				if (!cfg.hold) {
 					schedule(retryDelay);
 					retryDelay = Math.min(retryDelay * 2, RETRY_MAX);
 				}
 			} else {
-				manual && logohint.push('cube-db: synced');
+				manual && late.logohint.push('cube-db: synced');
 				cfg.dirty && schedule(SYNC_DELAY);
 			}
 			failed = error || '';
@@ -403,3 +406,5 @@ var cubedb = execMain(function() {
 		getDiv: getDiv
 	};
 });
+
+late.cubedb = cubedb;

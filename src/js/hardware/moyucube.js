@@ -1,3 +1,8 @@
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { GiikerCube } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 execMain(function () {
     var _gatt;
     var _service;
@@ -27,7 +32,7 @@ execMain(function () {
                 return _service.getCharacteristics();
             })
             .then(function (chrcts) {
-                giikerutil.log("[moyucube] find chrcts", chrcts);
+                late.giikerutil.log("[moyucube] find chrcts", chrcts);
                 _chrct_write = GiikerCube.findUUID(chrcts, CHRCT_UUID_WRITE);
                 _chrct_read = GiikerCube.findUUID(chrcts, CHRCT_UUID_READ);
                 _chrct_turn = GiikerCube.findUUID(chrcts, CHRCT_UUID_TURN);
@@ -60,17 +65,17 @@ execMain(function () {
 
     function onReadEvent(event) {
         var value = event.target.value;
-        giikerutil.log("[moyucube] Received read event", value);
+        late.giikerutil.log("[moyucube] Received read event", value);
     }
 
     function onGyroEvent(event) {
         var value = event.target.value;
-        giikerutil.log("[moyucube] Received gyro event", value);
+        late.giikerutil.log("[moyucube] Received gyro event", value);
     }
 
     function onTurnEvent(event) {
         var value = event.target.value;
-        giikerutil.log("[moyucube] Received turn event", value);
+        late.giikerutil.log("[moyucube] Received turn event", value);
         parseTurn(value);
     }
 
@@ -106,7 +111,7 @@ execMain(function () {
                 continue;
             }
             var m = axis * 3 + pow;
-            giikerutil.log(
+            late.giikerutil.log(
                 "[moyucube] move",
                 "URFDLB".charAt(axis) + " 2'".charAt(pow),
             );

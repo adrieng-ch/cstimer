@@ -1,3 +1,10 @@
+import { DEBUGBL, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { LZString } from "../lib/lzstring.js";
+import { kernel } from "../kernel.js";
+import { GiikerCube } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 execMain(function () {
     var _gatt;
     var _service;
@@ -22,7 +29,7 @@ execMain(function () {
                 ":" +
                 _deviceName.slice(-2);
         }
-        deviceMac = giikerutil.reqMacAddr(
+        deviceMac = late.giikerutil.reqMacAddr(
             forcePrompt,
             isWrongKey,
             deviceMac,
@@ -60,7 +67,7 @@ execMain(function () {
                 encMsg[i + j] = block[j];
             }
         }
-        giikerutil.log("[qiyicube] send message to cube", msg, encMsg);
+        late.giikerutil.log("[qiyicube] send message to cube", msg, encMsg);
         return _chrct_cube.writeValue(new Uint8Array(encMsg).buffer);
     }
 
@@ -84,20 +91,20 @@ execMain(function () {
         }
         for (var id of QIYI_CIC_LIST) {
             if (mfData.has(id)) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[qiyicube] found Manufacturer Data under CIC = 0x" +
                         id.toString(16).padStart(4, "0"),
                 );
                 return mfData.get(id);
             }
         }
-        giikerutil.log("[qiyicube] Looks like this cube has new unknown CIC");
+        late.giikerutil.log("[qiyicube] Looks like this cube has new unknown CIC");
     }
 
     function init(device) {
         clear();
         _deviceName = device.name.trim();
-        giikerutil.log("[qiyicube] start init device");
+        late.giikerutil.log("[qiyicube] start init device");
         return GiikerCube.waitForAdvs()
             .then(function (mfData) {
                 var dataView = getManufacturerDataBytes(mfData);
@@ -116,14 +123,14 @@ execMain(function () {
             })
             .then(
                 function (mac) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[qiyicube] init, found cube bluetooth hardware MAC = " +
                             mac,
                     );
                     deviceMac = mac;
                 },
                 function (err) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[qiyicube] init, unable to automatically determine cube MAC, error code = " +
                             err,
                     );
@@ -138,11 +145,11 @@ execMain(function () {
             })
             .then(function (service) {
                 _service = service;
-                giikerutil.log("[qiyicube] got primary service", SERVICE_UUID);
+                late.giikerutil.log("[qiyicube] got primary service", SERVICE_UUID);
                 return _service.getCharacteristics();
             })
             .then(function (chrcts) {
-                giikerutil.log("[qiyicube] find chrcts", chrcts);
+                late.giikerutil.log("[qiyicube] find chrcts", chrcts);
                 _chrct_cube = GiikerCube.findUUID(chrcts, CHRCT_UUID_CUBE);
             })
             .then(function () {
@@ -161,7 +168,7 @@ execMain(function () {
     function onCubeEvent(event) {
         var value = event.target.value;
         var encMsg = GiikerCube.dataViewToBytes(value);
-        giikerutil.log("[qiyicube] receive enc data", encMsg);
+        late.giikerutil.log("[qiyicube] receive enc data", encMsg);
         decoder =
             decoder ||
             $.aes128(
@@ -175,10 +182,10 @@ execMain(function () {
                 msg[i + j] = block[j];
             }
         }
-        giikerutil.log("[qiyicube] decrypted msg", msg);
+        late.giikerutil.log("[qiyicube] decrypted msg", msg);
         msg = msg.slice(0, msg[1]);
         if (msg.length < 3 || GiikerCube.crc16modbus(msg) != 0) {
-            giikerutil.log("[qiyicube] crc checked error");
+            late.giikerutil.log("[qiyicube] crc checked error");
             return;
         }
         parseCubeData(msg);
@@ -193,7 +200,7 @@ execMain(function () {
     function parseCubeData(msg) {
         var locTime = $.now();
         if (msg[0] != 0xfe) {
-            giikerutil.log("[qiyicube] error cube data", msg);
+            late.giikerutil.log("[qiyicube] error cube data", msg);
             return;
         }
         var opcode = msg[2];
@@ -216,7 +223,7 @@ execMain(function () {
             ) {
                 var rst = kernel.getProp("giiRST");
                 if (rst == "a" || (rst == "p" && confirm(CONFIRM_GIIRST))) {
-                    giikerutil.markSolved();
+                    late.giikerutil.markSolved();
                 }
             }
         } else if (opcode == 0x3) {
@@ -238,7 +245,7 @@ execMain(function () {
                 todoMoves.push([hisMv, hisTs]);
             }
             if (todoMoves.length > 1) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[qiyicube] miss history moves",
                     JSON.stringify(todoMoves),
                     lastTs,
@@ -273,7 +280,7 @@ execMain(function () {
             }
             var newFacelet = parseFacelet(msg.slice(7, 34));
             if (newFacelet != curFacelet) {
-                giikerutil.log("[qiyicube] facelet", newFacelet);
+                late.giikerutil.log("[qiyicube] facelet", newFacelet);
                 curCubie.fromFacelet(newFacelet);
                 GiikerCube.callback(
                     newFacelet,
@@ -292,7 +299,7 @@ execMain(function () {
             var newBatteryLevel = msg[35];
             if (newBatteryLevel != batteryLevel) {
                 batteryLevel = newBatteryLevel;
-                giikerutil.updateBattery([batteryLevel, _deviceName]);
+                late.giikerutil.updateBattery([batteryLevel, _deviceName]);
             }
         }
         lastTs = ts;

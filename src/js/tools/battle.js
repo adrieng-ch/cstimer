@@ -1,6 +1,14 @@
-"use strict";
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { exportFunc } from "../export.js";
+import { scrMgr, scramble } from "../scramble/scramble.js";
+import { scramble_333 } from "../scramble/scramble_333_edit.js";
+import { stats } from "../stats/stats.js";
+import { tools } from "./tools.js";
+import { exportExt } from "../export_ext.js";
+import { late } from "../lib/late.js";
 
-var battle = execMain(function() {
+export var battle = execMain(function() {
 	var accountDiv = $('<div>');
 	var wcaSpan = $('<span class="click">');
 	var uidSpan = $('<span class="click">');
@@ -508,3 +516,5 @@ var battle = execMain(function() {
 		getScrambles: getScrambles
 	}
 });
+
+late.battle = battle;

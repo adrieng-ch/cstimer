@@ -1,4 +1,11 @@
-var trainStat = execMain(function() {
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { scrMgr } from "../scramble/scramble.js";
+import { TimeStat } from "./timestat.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
+
+export var trainStat = execMain(function() {
 	var isEnable;
 
 	var div = $('<div style="font-size:0.9em;" />');
@@ -158,8 +165,8 @@ var trainStat = execMain(function() {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
-			tools.regTool('trainstat', TOOLS_TRAINSTAT, execFunc);
+		if (typeof late.tools != "undefined") {
+			late.tools.regTool('trainstat', TOOLS_TRAINSTAT, execFunc);
 		}
 		stats.regUtil('trainstat', update);
 		kernel.regListener('trainstat', 'property', procSignal, /^scrType$/);
@@ -174,3 +181,5 @@ var trainStat = execMain(function() {
 		renderCaseRow: renderCaseRow
 	};
 });
+
+late.trainStat = trainStat;

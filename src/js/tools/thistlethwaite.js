@@ -1,6 +1,9 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { grouplib } from "../lib/grouplib.js";
+import { tools } from "./tools.js";
 
-var thistlethwaite = (function() {
+export var thistlethwaite = (function() {
 
 	var mul = grouplib.permMult;
 	var stepMoves = [

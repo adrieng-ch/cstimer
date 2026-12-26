@@ -1,22 +1,19 @@
-"use strict";
+import { execMain } from "./utillib.js";
+import { late } from "./late.js";
 
-var extLoader = execMain(function () {
-    var url = "js/cstimer_ext.js";
+export var extLoader = execMain(function () {
     var state = 0;
     var waiters = [];
 
     function isLoaded() {
-        return (
-            state == 2 ||
-            (typeof window != "undefined" && window.twistyjs != undefined)
-        );
+        return state == 2;
     }
 
     function drain(err) {
         var list = waiters;
         waiters = [];
-        if (err && typeof logohint != "undefined") {
-            logohint.push(LGHINT_NETERR);
+        if (err && typeof late.logohint != "undefined") {
+            late.logohint.push(LGHINT_NETERR);
         }
         for (var i = 0; i < list.length; i++) {
             if (err) {
@@ -39,21 +36,16 @@ var extLoader = execMain(function () {
             return promise;
         }
         state = 1;
-        var req = $.getScript(url, function () {
-            if (typeof window == "undefined" || window.twistyjs == undefined) {
+        late.importExt().then(
+            function () {
+                state = 2;
+                drain();
+            },
+            function (err) {
                 state = 0;
-                drain(new Error("failed to load " + url));
-                return;
-            }
-            state = 2;
-            drain();
-        });
-        req &&
-            req.fail &&
-            req.fail(function () {
-                state = 0;
-                drain(new Error("failed to load " + url));
-            });
+                drain(err);
+            },
+        );
         return promise;
     }
 

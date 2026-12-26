@@ -1,6 +1,10 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { timer } from "../timer.js";
+import { tools } from "./tools.js";
+import { late } from "../lib/late.js";
 
-var metronome = execMain(function() {
+export var metronome = execMain(function() {
 
 	var context;
 
@@ -175,3 +179,5 @@ var metronome = execMain(function() {
 		playTick: playTick
 	}
 });
+
+late.metronome = metronome;

@@ -1,6 +1,7 @@
-"use strict";
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
 
-var clock = (function (rn, Cnk) {
+export var clock = (function (rn, Cnk) {
     var moveArr = [
         [0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], //UR
         [0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0], //DR

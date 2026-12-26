@@ -4,9 +4,18 @@
     "type": "module",
     "packageManager": "bun@1.4.5",
     "scripts": {
+        "dev": "vite",
         "build": "bun build.js",
         "build:module": "bun build.js module",
         "start": "bun docker/server.js",
-        "test": "bun run build && bun run build:module && bun test"
+        "test": "bun run --parallel build build:module && bun test --parallel"
+    },
+    "devDependencies": {
+        "@sveltejs/vite-plugin-svelte": "^7.4.0",
+        "playwright-core": "^1.66.1",
+        "svelte": "^5.63.0",
+        "svelte-check": "^4.8.2",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.6"
     }
 }

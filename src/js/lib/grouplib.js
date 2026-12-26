@@ -1,6 +1,7 @@
-"use strict";
+import { DEBUG } from "./utillib.js";
+import { mathlib } from "./mathlib.js";
 
-var grouplib = (function (rn) {
+export var grouplib = (function (rn) {
     function permMult(permA, permB) {
         // different from cube mult
         var ret = [];

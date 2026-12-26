@@ -1,6 +1,6 @@
-"use strict";
+import { execMain } from "./utillib.js";
 
-var SQLFile = execMain(function () {
+export var SQLFile = execMain(function () {
     function getInt(data, offset, length) {
         var ret = 0;
         if (length) {

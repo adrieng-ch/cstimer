@@ -1,3 +1,8 @@
+import { mathlib } from "../lib/mathlib.js";
+import { ftosolver } from "../solver/ftocta.js";
+import { scrMgr } from "./scramble.js";
+import { late } from "../lib/late.js";
+
 (function () {
     "use strict";
 
@@ -285,7 +290,7 @@
     function getL3TImage(cases, img) {
         var l3tcase = l3t_map[cases];
         if (l3tcase) {
-            image.ftollImage.drawFace(
+            late.image.ftollImage.drawFace(
                 getAnyState(
                     ep0,
                     l3tcase[0],
@@ -302,7 +307,7 @@
     function getTCPImage(cases, img) {
         var tcpcase = tcp_map[cases];
         if (tcpcase) {
-            image.ftollImage.drawFace(
+            late.image.ftollImage.drawFace(
                 getAnyState(
                     ep0,
                     tcpcase[0],

@@ -1,6 +1,10 @@
-"use strict";
+import { DEBUG } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+import { scramble_333 } from "./scramble_333_edit.js";
+import { late } from "../lib/late.js";
 
-var scramble_444 = (function (Cnk, circle) {
+export var scramble_444 = (function (Cnk, circle) {
     var PHASE1_SOLS = 10000;
     var PHASE2_ATTS = 500;
     var PHASE2_SOLS = 100;
@@ -3234,7 +3238,7 @@ var scramble_444 = (function (Cnk, circle) {
         if (!canvas) {
             return llParam.concat([ppllnames[cases]]);
         }
-        image.llImage.drawImage(llParam[0], llParam[1], canvas);
+        late.image.llImage.drawImage(llParam[0], llParam[1], canvas);
     }
 
     // POLL case trainer map
@@ -3434,7 +3438,7 @@ var scramble_444 = (function (Cnk, circle) {
         if (!canvas) {
             return llParam.concat([pollnames[cases]]);
         }
-        image.llImage.drawImage(llParam[0], llParam[1], canvas);
+        late.image.llImage.drawImage(llParam[0], llParam[1], canvas);
     }
 
     scrMgr.reg("444wca", getRandomScramble)("4edge", getEdgeScramble)(

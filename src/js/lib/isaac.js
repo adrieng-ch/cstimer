@@ -45,7 +45,7 @@
  */
 
 /* isaac module pattern */
-var isaac = (function () {
+export var isaac = (function () {
     /* private: internal states */
     var m = Array(256), // internal memory
         acc = 0, // accumulator

@@ -1,3 +1,8 @@
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { THREE } from "../lib/threemin.js";
+import { twistyjs } from "./twisty.js";
+
 (function() {
 	twistyjs.registerTwisty("cube", createCubeTwisty);
 

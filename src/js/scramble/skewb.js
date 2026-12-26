@@ -1,3 +1,6 @@
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+
 (function () {
     /**	1 2   U
 		 0  LFRB

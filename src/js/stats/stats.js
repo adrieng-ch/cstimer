@@ -1,6 +1,15 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
+import { scramble } from "../scramble/scramble.js";
+import { storage } from "../lib/storage.js";
+import { TimeStat } from "./timestat.js";
+import { TimeAgg } from "./timeagg.js";
+import { late } from "../lib/late.js";
 
-var stats = execMain(function(kpretty, round, kpround) {
+export var stats = execMain(function(kpretty, round, kpround) {
 	//[[penalty, phaseN end time, phaseN-1 end time, ..., phase1 end time], scramble, comment, timestamp of start, extension]
 	var times = [];
 	var div = $('<div id="stats">');
@@ -146,7 +155,7 @@ var stats = execMain(function(kpretty, round, kpround) {
 	}
 
 	function getReviewUrl(time) {
-		var puzzle = time[4] && typeof time[4][1] == 'string' && time[4][1] || tools.getCurPuzzle() || '333';
+		var puzzle = time[4] && typeof time[4][1] == 'string' && time[4][1] || late.tools.getCurPuzzle() || '333';
 		return cubeutil.getAlgCubingUrl(
 			(time[4][0] || '').replace(/@(\d+)/g, '/*$1*/').replace(/-/g, '&#45;'),
 			time[1] || '',
@@ -449,8 +458,8 @@ var stats = execMain(function(kpretty, round, kpround) {
 			} else if (which == 'r') {
 				var time = timesAt(cfmIdx);
 				if (time[4]) {
-					var puzzle = typeof time[4][1] == 'string' && time[4][1] || tools.getCurPuzzle() || '333';
-					replay.popupReplay(time[1], time[4][0], puzzle);
+					var puzzle = typeof time[4][1] == 'string' && time[4][1] || late.tools.getCurPuzzle() || '333';
+					late.replay.popupReplay(time[1], time[4][0], puzzle);
 				}
 			}
 		}
@@ -570,7 +579,7 @@ var stats = execMain(function(kpretty, round, kpround) {
 		}
 
 		$(function() {
-			tools.regTool('cfm', TOOLS_CFMTIME, execFunc);
+			late.tools.regTool('cfm', TOOLS_CFMTIME, execFunc);
 			kernel.regListener('cfm', 'session', hideToTools);
 		});
 
@@ -1726,7 +1735,7 @@ var stats = execMain(function(kpretty, round, kpround) {
 		avgSizes = avgSizesNew;
 		times_stats_table = new TimeStat(avgSizes, times.length, getTableTimeAt());
 		times_stats_table.prettyFunc = getMetricPretty();
-		crossSessionStats.updateStatal(avgSizes);
+		late.crossSessionStats.updateStatal(avgSizes);
 		updateUtil(['statal', statal]);
 	}
 
@@ -1776,7 +1785,7 @@ var stats = execMain(function(kpretty, round, kpround) {
 			} else if (value[0] == 'trim' || value[0] == 'trimr') {
 				times_stats_table.reset(times.length);
 				times_stats_list.reset(times.length);
-				crossSessionStats.updateStatal(avgSizes);
+				late.crossSessionStats.updateStatal(avgSizes);
 				table_ctrl.updateTable(false);
 				updateUtil(['property', value[0]]);
 			} else if (value[0] == 'view') {

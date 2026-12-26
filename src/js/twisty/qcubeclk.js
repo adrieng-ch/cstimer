@@ -1,4 +1,5 @@
-"use strict";
+import { kernel } from "../kernel.js";
+import { twistyjs } from "./twisty.js";
 
 (function() {
 	twistyjs.qcube.registerTwisty("clk", initQClock);

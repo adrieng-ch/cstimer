@@ -1,6 +1,9 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { sbtree } from "../lib/sbtree.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
 
-var TimeStat = execMain(function() {
+export var TimeStat = execMain(function() {
 
 	function TimeStat(avgSizes, timesLen, timeAt, timeSort) {
 		this.avgSizes = avgSizes.slice();

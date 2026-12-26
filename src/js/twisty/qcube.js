@@ -1,6 +1,6 @@
-"use strict";
+import { twistyjs } from "./twisty.js";
 
-window.twistyjs.qcube = (function() {
+twistyjs.qcube = (function() {
 
 	var qcube = {};
 

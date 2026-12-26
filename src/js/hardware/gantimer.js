@@ -1,3 +1,7 @@
+import { execMain } from "../lib/utillib.js";
+import { BluetoothTimer } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 /**
  *
  * Driver for GAN Smart Timer using Web Bluetooth API
@@ -6,9 +10,8 @@
  *
  */
 
-"use strict";
 
-var GanTimerDriver = execMain(function () {
+export var GanTimerDriver = execMain(function () {
     var CONST = BluetoothTimer.CONST;
     var SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
     var READ_CHRCT_UUID = "0000fff5-0000-1000-8000-00805f9b34fb";
@@ -83,19 +86,19 @@ var GanTimerDriver = execMain(function () {
     }
 
     function init(device) {
-        giikerutil.log("[GanTimer] connecting to GATT server");
+        late.giikerutil.log("[GanTimer] connecting to GATT server");
         return device.gatt
             .connect()
             .then(function (gatt) {
-                giikerutil.log("[GanTimer] getting timer primary service");
+                late.giikerutil.log("[GanTimer] getting timer primary service");
                 return gatt.getPrimaryService(SERVICE_UUID);
             })
             .then(function (service) {
-                giikerutil.log("[GanTimer] getting timer state characteristic");
+                late.giikerutil.log("[GanTimer] getting timer state characteristic");
                 return service.getCharacteristic(READ_CHRCT_UUID);
             })
             .then(function (characteristic) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[GanTimer] start listening to state characteristic value updates",
                 );
                 readChrct = characteristic;
@@ -109,7 +112,7 @@ var GanTimerDriver = execMain(function () {
 
     function clear(isHardwareEvent) {
         if (readChrct) {
-            giikerutil.log("[GanTimer] disconnecting from timer device");
+            late.giikerutil.log("[GanTimer] disconnecting from timer device");
             readChrct.removeEventListener(
                 "characteristicvaluechanged",
                 onReadEvent,

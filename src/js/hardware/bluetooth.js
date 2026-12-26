@@ -1,6 +1,7 @@
-"use strict";
+import { DEBUG, DEBUGBL, execMain } from "../lib/utillib.js";
+import { late } from "../lib/late.js";
 
-function BtDeviceGroupFactory() {
+export function BtDeviceGroupFactory() {
     function dataViewToBytes(value) {
         var ret = [];
         for (var i = 0; i < value.byteLength; i++) {
@@ -134,7 +135,7 @@ function BtDeviceGroupFactory() {
         var abortController = new AbortController();
         return new Promise(function (resolve, reject) {
             var onAdvEvent = function (event) {
-                giikerutil.log("[bluetooth] receive adv event", event);
+                late.giikerutil.log("[bluetooth] receive adv event", event);
                 // Manufacturer data rides in only some advertising packets (e.g. ADV_IND
                 // vs SCAN_RSP), and some platforms (Windows/WinRT) deliver them as
                 // separate events - so the first event is frequently empty. Ignore
@@ -144,7 +145,7 @@ function BtDeviceGroupFactory() {
                     !event.manufacturerData ||
                     event.manufacturerData.size == 0
                 ) {
-                    giikerutil.log(
+                    late.giikerutil.log(
                         "[bluetooth] adv has no manufacturer data, waiting for next",
                     );
                     return;
@@ -184,11 +185,11 @@ function BtDeviceGroupFactory() {
     var onDisconnect = onHardwareEvent.bind(null, "disconnect");
 
     function init(reconnect) {
-        return giikerutil
+        return late.giikerutil
             .chkAvail()
             .then(function () {
                 if (_device && reconnect) {
-                    giikerutil.log("[bluetooth]", "reconnecting...", _device);
+                    late.giikerutil.log("[bluetooth]", "reconnecting...", _device);
                     return waitUntilDeviceAvailable(_device);
                 }
                 var filters = Object.keys(cubeModels).map((prefix) => ({
@@ -230,7 +231,7 @@ function BtDeviceGroupFactory() {
                         servFilters.map((service) => ({ services: [service] })),
                     );
                 }
-                giikerutil.log(
+                late.giikerutil.log(
                     "[bluetooth]",
                     "scanning...",
                     Object.keys(cubeModels),
@@ -242,7 +243,7 @@ function BtDeviceGroupFactory() {
                 });
             })
             .then(function (device) {
-                giikerutil.log(
+                late.giikerutil.log(
                     "[bluetooth]",
                     "BLE device is selected, name=" + device.name,
                     device,
@@ -378,9 +379,9 @@ function BtDeviceGroupFactory() {
     };
 }
 
-var GiikerCube = execMain(BtDeviceGroupFactory);
+export var GiikerCube = execMain(BtDeviceGroupFactory);
 
-var BluetoothTimer = execMain(BtDeviceGroupFactory);
+export var BluetoothTimer = execMain(BtDeviceGroupFactory);
 
 BluetoothTimer.CONST = (function () {
     var State = {};

@@ -36,7 +36,9 @@ Some features of csTimer may not work properly on domains other than "cstimer.ne
 
 # Building
 
-[Bun](https://bun.sh/) is the only requirement. `bun run build` writes the static site to `dist/local`, and `bun run start` serves it and proxies `/api` and `/stats` to `API_UPSTREAM` (default `http://cube-db:8080`). `bun run test` builds everything and tests it, `bun run build:module` builds the npm module, and `docker/Dockerfile` builds the image.
+[Bun](https://bun.sh/) is the only requirement; run `bun install` first. `bun run dev` serves the sources with live reload, `bun run build` writes the static site to `dist/local`, and `bun run start` serves that and proxies `/api` and `/stats` to `API_UPSTREAM` (default `http://cube-db:8080`). `bun run build:module` builds the npm module, and `docker/Dockerfile` builds the image.
+
+`bun run test` builds everything and tests it; it needs Chromium or Chrome (set `CHROMIUM` if it is not found). `bun test/parity.js <site> <reference site>` compares what two builds do in the browser.
 
 # csTimer Module
 

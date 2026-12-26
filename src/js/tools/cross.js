@@ -1,6 +1,10 @@
-"use strict";
+import { ISCSTIMER, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { tools } from "./tools.js";
+import { late } from "../lib/late.js";
 
-var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPerm, Cnk, getPruning) {
+export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPerm, Cnk, getPruning) {
 	var permPrun, flipPrun, ecPrun, fullPrun;
 	var cmv = [];
 	var pmul = [];
@@ -509,3 +513,5 @@ var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPerm, Cnk,
 		getEasyXCross: getEasyXCross
 	}
 })(mathlib.createMove, mathlib.edgeMove, mathlib.createPrun, mathlib.setNPerm, mathlib.getNPerm, mathlib.Cnk, mathlib.getPruning);
+
+late.cross = cross;

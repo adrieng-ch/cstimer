@@ -1,4 +1,10 @@
-var distribution = execMain(function(kpretty) {
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
+
+export var distribution = execMain(function(kpretty) {
 
 	var div = $('<div />');
 
@@ -73,14 +79,14 @@ var distribution = execMain(function(kpretty) {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
+		if (typeof late.tools != "undefined") {
 			kernel.regListener('distribution', 'property', function(signal, value) {
 				if (value[0] == 'disPrec') {
 					updateDistribution();
 				}
 			}, /^disPrec$/);
 			kernel.regProp('tools', 'disPrec', 1, STATS_PREC, ['a', ['a', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9], STATS_PREC_STR.split('|')], 1);
-			tools.regTool('distribution', TOOLS_DISTRIBUTION, execFunc);
+			late.tools.regTool('distribution', TOOLS_DISTRIBUTION, execFunc);
 		}
 		stats.regUtil('distribution', updateDistribution);
 	});

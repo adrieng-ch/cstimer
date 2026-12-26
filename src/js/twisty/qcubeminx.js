@@ -1,4 +1,7 @@
-"use strict";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { tools } from "../tools/tools.js";
+import { twistyjs } from "./twisty.js";
 
 (function() {
 	twistyjs.qcube.registerTwisty("mgm", initQMinx);

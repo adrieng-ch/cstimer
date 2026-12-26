@@ -1,4 +1,8 @@
-var slideCube = (function () {
+import { DEBUG } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+
+export var slideCube = (function () {
     var sol;
 
     function slideMove(state, m) {

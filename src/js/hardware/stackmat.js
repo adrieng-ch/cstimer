@@ -1,6 +1,7 @@
-"use strict";
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
 
-var stackmat = execMain(function () {
+export var stackmat = execMain(function () {
     //========== Hardware Part ==========
     var audio_context;
     var audio_stream, source, node;

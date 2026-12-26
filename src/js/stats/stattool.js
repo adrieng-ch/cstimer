@@ -1,4 +1,9 @@
-var stattool = execMain(function(kpretty, round, kpround) {
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
+
+export var stattool = execMain(function(kpretty, round, kpround) {
 
 	var infoDiv = $('<div />').css('text-align', 'center').css('font-size', '0.7em');
 
@@ -59,8 +64,8 @@ var stattool = execMain(function(kpretty, round, kpround) {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
-			tools.regTool('stats', TOOLS_STATS, execFunc);
+		if (typeof late.tools != "undefined") {
+			late.tools.regTool('stats', TOOLS_STATS, execFunc);
 		}
 		stats.regUtil('stattool', updateInfo);
 	});

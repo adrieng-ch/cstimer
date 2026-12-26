@@ -1,3 +1,6 @@
+import { THREE } from "../lib/threemin.js";
+import { twistyjs } from "./twisty.js";
+
 (function() {
 	twistyjs.registerTwisty("clk", createCubeTwisty);
 

@@ -1,3 +1,8 @@
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { timer } from "../timer.js";
+import { BluetoothTimer } from "../hardware/bluetooth.js";
+
 // Timer Implementation that uses QIYI Smart Timer via its Bluetooth protocol
 execMain(function(timer) {
 	"use strict";

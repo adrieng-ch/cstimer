@@ -1,6 +1,9 @@
-"use strict";
+import { DEBUG, execMain } from "./lib/utillib.js";
+import { kernel } from "./kernel.js";
+import { timer } from "./timer.js";
+import { late } from "./lib/late.js";
 
-var shortcuts = execMain(function(){
+export var shortcuts = execMain(function(){
 	
 	/**
 	 * {keycode: [value, signal]}
@@ -186,3 +189,5 @@ var shortcuts = execMain(function(){
 		onTouchEnd: onTouchEnd
 	}
 });
+
+late.shortcuts = shortcuts;

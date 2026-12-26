@@ -1,6 +1,10 @@
-"use strict";
+import { DEBUG, ISCSTIMER, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
+import { late } from "../lib/late.js";
 
-var scrMgr = (function (rn, rndEl) {
+export var scrMgr = (function (rn, rndEl) {
     function mega(turns, suffixes, length) {
         turns = turns || [[""]];
         suffixes = suffixes || [""];
@@ -226,7 +230,7 @@ var scrMgr = (function (rn, rndEl) {
     };
 })(mathlib.rn, mathlib.rndEl);
 
-var scramble =
+export var scramble =
     ISCSTIMER &&
     execMain(
         function (rn, rndEl) {
@@ -347,7 +351,7 @@ var scramble =
                 }
                 var act = kernel.getProp("scrClk", "n");
                 if (act == "c") {
-                    var scrTxt = tools.getCurScramble()[1].trim();
+                    var scrTxt = late.tools.getCurScramble()[1].trim();
                     $.clipboardCopy(scrTxt).then(
                         logohint.push.bind(logohint, LGHINT_SCRCOPY),
                         logohint.push.bind(logohint, LGHINT_COPYFAIL),
@@ -416,10 +420,10 @@ var scramble =
                 if (!enableCache || args[0].startsWith("nocache_")) {
                     return;
                 }
-                if (csTimerWorker && csTimerWorker.getScramble) {
+                if (late.csTimerWorker && late.csTimerWorker.getScramble) {
                     cacheTid =
                         cacheTid ||
-                        csTimerWorker.getScramble(
+                        late.csTimerWorker.getScramble(
                             args,
                             function (detailType, scramble) {
                                 DEBUG &&
@@ -457,7 +461,7 @@ var scramble =
             }
 
             $(function () {
-                if (!csTimerWorker || !csTimerWorker.getScramble) {
+                if (!late.csTimerWorker || !late.csTimerWorker.getScramble) {
                     return;
                 }
                 var forceCached = ['["444wca",40,null]'];
@@ -560,10 +564,10 @@ var scramble =
                         return ret;
                     }
                     if (type == "remoteComp") {
-                        if (!window["onlinecomp"]) {
+                        if (!late.onlinecomp) {
                             remoteFail();
                         } else {
-                            onlinecomp.getScrambles().then(function (ret) {
+                            late.onlinecomp.getScrambles().then(function (ret) {
                                 if (!parseInput(ret)) {
                                     remoteFail();
                                 } else {
@@ -572,10 +576,10 @@ var scramble =
                             }, remoteFail);
                         }
                     } else if (type == "remoteBattle") {
-                        if (!window["battle"]) {
+                        if (!late.battle) {
                             remoteFail();
                         } else {
-                            battle.getScrambles().then(function (ret) {
+                            late.battle.getScrambles().then(function (ret) {
                                 if (!parseInput(ret)) {
                                     remoteFail();
                                 } else {
@@ -1479,7 +1483,7 @@ var scramble =
                     ),
                 );
                 div.append(title, ssdiv.append(sdiv).click(procScrambleClick));
-                tools.regTool("scrgen", TOOLS_SCRGEN, scrambleGenerator);
+                late.tools.regTool("scrgen", TOOLS_SCRGEN, scrambleGenerator);
                 ssdiv.click(function () {
                     title.show();
                     kernel.blur();

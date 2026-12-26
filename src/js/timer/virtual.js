@@ -1,3 +1,11 @@
+import { execMain } from "../lib/utillib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { puzzleFactory } from "../lib/puzzlefactory.js";
+import { kernel } from "../kernel.js";
+import { timer } from "../timer.js";
+import { tools } from "../tools/tools.js";
+import { help } from "../help.js";
+
 execMain(function(timer) {
 	var puzzleObj;
 	var vrcType = '';

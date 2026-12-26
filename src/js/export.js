@@ -1,6 +1,11 @@
-"use strict";
+import { execMain } from "./lib/utillib.js";
+import { mathlib } from "./lib/mathlib.js";
+import { LZString } from "./lib/lzstring.js";
+import { extLoader } from "./lib/extloader.js";
+import { kernel } from "./kernel.js";
+import { late } from "./lib/late.js";
 
-var exportFunc = execMain(function() {
+export var exportFunc = execMain(function() {
 	var exportDiv = $('<div />');
 	var exportOauthDiv = $('<div />');
 	var exportTable = $('<table class="expOauth expUpDown">');
@@ -19,7 +24,7 @@ var exportFunc = execMain(function() {
 	);
 
 	function updateExpString() {
-		return storage.exportAll().then(function(exportObj) {
+		return late.storage.exportAll().then(function(exportObj) {
 			exportObj['properties'] = $.getStorage('properties');
 			expString = JSON.stringify(exportObj);
 			return expString;
@@ -31,7 +36,7 @@ var exportFunc = execMain(function() {
 		try {
 			dataobj = JSON.parse(this.result);
 		} catch (e) {
-			logohint.push(LGHINT_INVALID);
+			late.logohint.push(LGHINT_INVALID);
 			return;
 		}
 		loadData(dataobj);
@@ -41,7 +46,7 @@ var exportFunc = execMain(function() {
 		var sessionDelta = 0;
 		var solveAdd = 0;
 		var solveRm = 0;
-		storage.exportAll().then(function(exportObj) {
+		late.storage.exportAll().then(function(exportObj) {
 			for (var sessionIdx = 1; sessionIdx <= ~~kernel.getProp('sessionN'); sessionIdx++) {
 				var times = mathlib.str2obj(exportObj['session' + sessionIdx] || []);
 				var timesNew = mathlib.str2obj(data['session' + sessionIdx] || []);
@@ -76,7 +81,7 @@ var exportFunc = execMain(function() {
 				$.setStorage('properties', mathlib.obj2str(data['properties']), true);
 				kernel.loadProp();
 			}
-			storage.importAll(data).then(function() {
+			late.storage.importAll(data).then(function() {
 				location.reload();
 			});
 		}, $.noop);
@@ -100,17 +105,17 @@ var exportFunc = execMain(function() {
 	function withExportExt(key, arg1, arg2, arg3) {
 		var run = function() {
 			if (key) {
-				return window['exportExt'][key](arg1, arg2, arg3);
+				return late.exportExt[key](arg1, arg2, arg3);
 			}
 		};
-		if (window['exportExt']) {
+		if (late.exportExt) {
 			return run();
 		}
 		extLoader.load().then(run).catch($.noop);
 	}
 
 	function showExportDiv() {
-		cubedb.getDiv(); // refresh its status
+		late.cubedb.getDiv(); // refresh its status
 		updateExpString().then(function() {
 			if (window.Blob) {
 				var blob = new Blob([expString], {
@@ -265,7 +270,7 @@ var exportFunc = execMain(function() {
 				return;
 			} else if (atexpa == 'a') {
 				if (solvesAfterExport % 100 == 0) {
-					logohint.push(EXPORT_AEXPALERT.replace('%d', solvesAfterExport));
+					late.logohint.push(EXPORT_AEXPALERT.replace('%d', solvesAfterExport));
 				}
 				return;
 			}
@@ -281,7 +286,7 @@ var exportFunc = execMain(function() {
 		kernel.regProp('kernel', 'expp', 0, PROPERTY_IMPPREV, [false]);
 
 		kernel.addButton('export', BUTTON_EXPORT, showExportDiv, 2);
-		exportDiv.append('<br>', exportTable, cubedb.getDiv(), exportOauthDiv);
+		exportDiv.append('<br>', exportTable, late.cubedb.getDiv(), exportOauthDiv);
 		if (window.FileReader && window.Blob) {
 			var reader = new FileReader();
 			reader.onload = importData;
@@ -302,3 +307,5 @@ var exportFunc = execMain(function() {
 		updateExpString: updateExpString
 	};
 });
+
+late.exportFunc = exportFunc;

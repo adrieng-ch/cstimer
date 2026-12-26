@@ -1,4 +1,8 @@
-"use strict";
+import { DEBUG } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { grouplib } from "../lib/grouplib.js";
+import { poly3d } from "../lib/poly3dlib.js";
+import { scrMgr } from "./scramble.js";
 
 (function (rn, rndEl, mega) {
     var cubesuff = ["", "2", "'"];

@@ -1,6 +1,15 @@
-"use strict";
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
+import { timer } from "../timer.js";
+import { scramble_333 } from "../scramble/scramble_333_edit.js";
+import { tools } from "./tools.js";
+import { GiikerCube } from "../hardware/bluetooth.js";
+import { late } from "../lib/late.js";
 
-var scrHinter = execMain(function(CubieCube) {
+export var scrHinter = execMain(function(CubieCube) {
 	var rawScr = [];
 	var rawScrTxt = null;
 	var genState = null;
@@ -152,7 +161,7 @@ var scrHinter = execMain(function(CubieCube) {
 	}
 }, [mathlib.CubieCube]);
 
-var giikerutil = execMain(function(CubieCube) {
+export var giikerutil = execMain(function(CubieCube) {
 
 	var connectClick = $('<span class="click"></span>');
 	var debugClick = $('<span class="click" style="font-family:iconfont;padding-left:0.5em;">\ue69d</span>');
@@ -816,3 +825,5 @@ var giikerutil = execMain(function(CubieCube) {
 		reqMacAddr: reqMacAddr
 	}
 }, [mathlib.CubieCube]);
+
+late.giikerutil = giikerutil;

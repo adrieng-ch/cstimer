@@ -3,9 +3,10 @@
 # Build from the repo root: docker build -f docker/Dockerfile .
 FROM oven/bun:1.4.5-alpine AS build
 WORKDIR /app
-COPY package.json build.js ./
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY build.js vite.config.js ./
 COPY src src
-COPY dist dist
 ARG VERSION=selfhosted
 RUN VERSION="$VERSION" bun run build
 

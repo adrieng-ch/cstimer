@@ -1,4 +1,12 @@
-var recons = execMain(function() {
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { scrMgr } from "../scramble/scramble.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
+
+export var recons = execMain(function() {
 	var isEnable;
 	var titleStr = TOOLS_RECONS_TITLE.split('|');
 
@@ -243,7 +251,7 @@ var recons = execMain(function() {
 		table.reclk(procClick);
 		requestBack.text('No.' + tidx);
 		if (scramble || solve) {
-			reconsClick.children('a').attr('href', cubeutil.getAlgCubingUrl(solve, scramble, tools.getCurPuzzle())).text(Math.round(totMov * 10) / 10);
+			reconsClick.children('a').attr('href', cubeutil.getAlgCubingUrl(solve, scramble, late.tools.getCurPuzzle())).text(Math.round(totMov * 10) / 10);
 		}
 	}
 
@@ -446,8 +454,8 @@ var recons = execMain(function() {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
-			tools.regTool('recons', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[0], execFunc);
+		if (typeof late.tools != "undefined") {
+			late.tools.regTool('recons', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[0], execFunc);
 		}
 		kernel.regListener('recons', 'reqrec', reqRecons);
 		var ranges = ['single', 'mo5', 'mo12', 'mo100', 'all'];
@@ -518,7 +526,7 @@ var recons = execMain(function() {
 	}
 });
 
-var caseStat = execMain(function() {
+export var caseStat = execMain(function() {
 	var isEnable;
 	var titleStr = TOOLS_RECONS_TITLE.split('|');
 
@@ -603,7 +611,7 @@ var caseStat = execMain(function() {
 
 		var barClasses = ['sty2', ''];
 		for (var row of trdata) {
-			row.push(trainStat.renderCaseRow(table, row, imgGen, barClasses).attr('src'));
+			row.push(late.trainStat.renderCaseRow(table, row, imgGen, barClasses).attr('src'));
 		}
 		methodStepSelect.rechg(procMethodChange);
 		if (nvalid == 0) {
@@ -662,8 +670,8 @@ var caseStat = execMain(function() {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
-			tools.regTool('casestat', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[1], execFunc);
+		if (typeof late.tools != "undefined") {
+			late.tools.regTool('casestat', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[1], execFunc);
 		}
 		stats.regUtil('casestat', update);
 		Object.keys(steps).forEach((methodStep) => {
@@ -680,7 +688,7 @@ var caseStat = execMain(function() {
 
 });
 
-var scatter = execMain(function() {
+export var scatter = execMain(function() {
 	var canvas = $('<canvas>'), ctx;
 	var scatterDiv = $('<div style="text-align:center">');
 	var methodSelect = $('<select>');
@@ -878,9 +886,9 @@ var scatter = execMain(function() {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
+		if (typeof late.tools != "undefined") {
 			if (canvas[0].getContext) {
-				tools.regTool('scatter', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[2], execFunc);
+				late.tools.regTool('scatter', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[2], execFunc);
 			}
 		}
 		stats.regUtil('scatter', updateScatter);
@@ -896,3 +904,5 @@ var scatter = execMain(function() {
 	}
 
 });
+
+late.recons = recons;

@@ -1,3 +1,6 @@
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+
 (function (mega, rn, rndEl) {
     var cubesuff = ["", "2", "'"];
     var minxsuff = ["", "2", "'", "2'"];

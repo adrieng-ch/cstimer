@@ -1,3 +1,10 @@
+import { DEBUG } from "../lib/utillib.js";
+import { isaac } from "../lib/isaac.js";
+import { poly3d } from "../lib/poly3dlib.js";
+import { kernel } from "../kernel.js";
+import { THREE } from "../lib/threemin.js";
+import { twistyjs } from "./twisty.js";
+
 (function() {
 	// keyMaps = "key:movestr key:movestr key:movestr..."
 	// movestr: move|[+-]key1key2..., do move or adjust layer of keys

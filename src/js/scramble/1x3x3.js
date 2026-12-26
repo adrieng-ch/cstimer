@@ -1,3 +1,6 @@
+import { mathlib } from "../lib/mathlib.js";
+import { scrMgr } from "./scramble.js";
+
 (function () {
     var solv = new mathlib.Solver(4, 1, [[0, doMove, 384]]);
     var movePieces = [

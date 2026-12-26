@@ -1,6 +1,8 @@
-"use strict";
+import { execMain } from "./utillib.js";
+import { mathlib } from "./mathlib.js";
+import { SQLFile } from "./sqlfile.js";
 
-var TimerDataConverter = execMain(function () {
+export var TimerDataConverter = execMain(function () {
     var timeRE = /^(DNF)?\(?(\d*?):?(\d*?):?(\d*\.?\d*?)(\+)?\)?$/;
 
     function stdStr(val) {

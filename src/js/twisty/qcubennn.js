@@ -1,4 +1,6 @@
-"use strict";
+import { cubeutil } from "../lib/cubeutil.js";
+import { kernel } from "../kernel.js";
+import { twistyjs } from "./twisty.js";
 
 (function() {
 	twistyjs.qcube.registerTwisty("cube", initQCube);

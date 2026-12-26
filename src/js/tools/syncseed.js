@@ -1,4 +1,9 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { logohint } from "../logohint.js";
+import { scramble } from "../scramble/scramble.js";
+import { tools } from "./tools.js";
 
 execMain(function() {
 

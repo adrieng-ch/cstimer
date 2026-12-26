@@ -1,3 +1,10 @@
+import { DEBUG, execMain } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
+import { kernel } from "../kernel.js";
+import { scramble_333 } from "../scramble/scramble_333_edit.js";
+import { GiikerCube } from "./bluetooth.js";
+import { late } from "../lib/late.js";
+
 execMain(function () {
     var _gatt = null;
     var _chrct = null;
@@ -40,7 +47,7 @@ execMain(function () {
                 ) {
                     var rst = kernel.getProp("giiRST");
                     if (rst == "a" || (rst == "p" && confirm(CONFIRM_GIIRST))) {
-                        giikerutil.markSolved();
+                        late.giikerutil.markSolved();
                     }
                 }
                 return _chrct.addEventListener(
@@ -142,13 +149,13 @@ execMain(function () {
             for (var i = 0; i < 40; i++) {
                 hexstr.push("0123456789abcdef".charAt(valhex[i]));
             }
-            giikerutil.log("[giiker] Raw Data: ", valhex.join(""));
-            giikerutil.log("[giiker] Current State: ", facelet);
-            giikerutil.log(
+            late.giikerutil.log("[giiker] Raw Data: ", valhex.join(""));
+            late.giikerutil.log("[giiker] Current State: ", facelet);
+            late.giikerutil.log(
                 "[giiker] A Valid Generator: ",
                 scramble_333.genFacelet(facelet),
             );
-            giikerutil.log(
+            late.giikerutil.log(
                 "[giiker] Previous Moves: ",
                 prevMoves.slice().reverse().join(" "),
             );

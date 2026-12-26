@@ -1,6 +1,9 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { tools } from "./tools.js";
+import { stackmat } from "../hardware/stackmat.js";
 
-var stackmatutil = execMain(function(CubieCube) {
+export var stackmatutil = execMain(function(CubieCube) {
 
 	var statusSpan = $('<span>').html(STACKMAT_DBG_FIELDS.split('|')[0] + ':  ' + STACKMAT_DBG.split('|')[3]);
 	var deviceSelect = $('<select style="font-size: 1rem;">');

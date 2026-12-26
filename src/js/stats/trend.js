@@ -1,4 +1,9 @@
-var trend = execMain(function(kpretty) {
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
+
+export var trend = execMain(function(kpretty) {
 	var canvas = $('<canvas style="margin-bottom:-0.4em"/>'), ctx;
 	var trendDiv = $('<div style="text-align:center">');
 
@@ -197,14 +202,14 @@ var trend = execMain(function(kpretty) {
 	}
 
 	$(function() {
-		if (typeof tools != "undefined") {
+		if (typeof late.tools != "undefined") {
 			kernel.regListener('trend', 'property', function(signal, value) {
 				if (value[0] == 'disPrec') {
 					updateTrend();
 				}
 			}, /^disPrec|col-font$/);
 			if (canvas[0].getContext) {
-				tools.regTool('trend', TOOLS_TREND, execFunc);
+				late.tools.regTool('trend', TOOLS_TREND, execFunc);
 			}
 		}
 		stats.regUtil('trend', updateTrend);

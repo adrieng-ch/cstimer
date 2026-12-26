@@ -7,7 +7,7 @@
  *
  */
 
-var PNLTRI = { REVISION: "2.1.1" };
+export var PNLTRI = { REVISION: "2.1.1" };
 
 //	#####  Global Constants  #####
 

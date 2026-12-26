@@ -1,6 +1,7 @@
-"use strict";
+import { DEBUG, execMain } from "./lib/utillib.js";
+import { late } from "./lib/late.js";
 
-var kernel = execMain(function() {
+export var kernel = execMain(function() {
 	$.ajaxSetup({'cache':true});
 
 	var temp = $('<div />').css('visibility', 'hidden');
@@ -268,7 +269,7 @@ var kernel = execMain(function() {
 				resetPropertyes();
 				generateDiv();
 				return false;
-			}], [BUTTON_EXPORT.replace(/-?<br>-?/g, ''), exportFunc.exportProperties]], 'option', BUTTON_OPTIONS.replace(/-?<br>-?/g, ''), function() {
+			}], [BUTTON_EXPORT.replace(/-?<br>-?/g, ''), late.exportFunc.exportProperties]], 'option', BUTTON_OPTIONS.replace(/-?<br>-?/g, ''), function() {
 				right.find('select').first().focus().blur();
 				scrollToModule();
 			});
@@ -867,7 +868,7 @@ var kernel = execMain(function() {
 				} else {
 					hide();
 				}
-				timer.showAvgDiv(visible);
+				late.timer.showAvgDiv(visible);
 			},
 			hide: hide,
 			show: show,
@@ -1037,7 +1038,7 @@ var kernel = execMain(function() {
 						img.attr("src", src);
 					}
 				} else if (value[1] == 'f') {
-					storage.getKey("bgImgFile").then(function(file) {
+					late.storage.getKey("bgImgFile").then(function(file) {
 						if (file) {
 							img.attr("src", URL.createObjectURL(file));
 						} else if (value[2] != 'modify') {
@@ -1052,7 +1053,7 @@ var kernel = execMain(function() {
 							}
 							var file = uploadImageFile[0].files[0];
 							img.attr("src", URL.createObjectURL(file));
-							storage.setKey("bgImgFile", file);
+							late.storage.setKey("bgImgFile", file);
 						});
 						uploadImageFile.click();
 					}
@@ -1119,13 +1120,13 @@ var kernel = execMain(function() {
 			$.waitUser.call();
 			keyback = true;
 			pushSignal('keydown', e);
-			timer.onkeydown(e);
+			late.timer.onkeydown(e);
 			return keyback;
 		});
 		$(document).keyup(function(e) {
 			keyback = true;
 			pushSignal('keyup', e);
-			timer.onkeyup(e);
+			late.timer.onkeyup(e);
 			return keyback;
 		});
 
@@ -1134,21 +1135,21 @@ var kernel = execMain(function() {
 			if ($(e.target).is('.click')) {
 				return;
 			}
-			shortcuts.onTouchStart(e);
+			late.shortcuts.onTouchStart(e);
 			refocus();
-			timer.onkeydown({which: 32});
+			late.timer.onkeydown({which: 32});
 			e.preventDefault && e.preventDefault();
 		});
 		$('#container').bind('touchmove', function(e) {
-			shortcuts.onTouchMove(e);
+			late.shortcuts.onTouchMove(e);
 		});
 		$('#container').bind('touchend', function(e) {
-			shortcuts.onTouchEnd(e);
+			late.shortcuts.onTouchEnd(e);
 			if ($(e.target).is('.click')) {
 				return;
 			}
 			refocus();
-			timer.onkeyup({which: 32});
+			late.timer.onkeyup({which: 32});
 			e.preventDefault && e.preventDefault();
 		});
 		$('#container').bind('touch', function(e){
@@ -1171,20 +1172,20 @@ var kernel = execMain(function() {
 			}
 			if (e.which == 1 && getProp('useMouse')) { //left button only
 				isValidDown = true;
-				shortcuts.onTouchStart(e);
-				timer.onkeydown({which: 32});
+				late.shortcuts.onTouchStart(e);
+				late.timer.onkeydown({which: 32});
 				e.preventDefault && e.preventDefault();
 			}
 		});
 		$('body').mousemove(function(e) {
 			if (e.which == 1 && isValidDown && getProp('useMouse')) {
-				shortcuts.onTouchMove(e);
+				late.shortcuts.onTouchMove(e);
 			}
 		});
 		$('body').mouseup(function(e) {
 			if (e.which == 1 && isValidDown && getProp('useMouse')) {
-				shortcuts.onTouchEnd(e);
-				timer.onkeyup({which: 32});
+				late.shortcuts.onTouchEnd(e);
+				late.timer.onkeyup({which: 32});
 				e.preventDefault && e.preventDefault();
 				isValidDown = false;
 			}
@@ -1248,7 +1249,7 @@ var kernel = execMain(function() {
 	}
 
 	function refocus() {
-		timer.refocus();
+		late.timer.refocus();
 	}
 
 	return {
@@ -1277,3 +1278,5 @@ var kernel = execMain(function() {
 		round: round
 	};
 });
+
+late.kernel = kernel;

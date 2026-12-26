@@ -1,8 +1,5 @@
-<?php
-ob_start();
-?>
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html manifest="cache.manifest">
+<!DOCTYPE html>
+<html>
  <head>
   <meta http-equiv="content-type" content="text/html; charset=UTF-8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,11 +8,12 @@ ob_start();
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <link rel="apple-touch-icon" href="cstimer512x512.png">
   <link rel="manifest" href="cstimer.webmanifest">
-<?php include('lang/langDet.php');?>
-  <link rel='stylesheet' type='text/css' href='css/style.css'>
-  <script type="text/javascript" src="js/jquery.min.js"></script>
-  <script type="text/javascript" src="js/cstimer.js"></script>
-<?php include('baidutongji.php') ?>
+  <meta name="keywords" content="timer, cstimer, rubiks cube timer, online timer, web timer">
+  <title> csTimer - Professional Rubik's Cube Speedsolving/Training Timer </title>
+  <!-- strings -->
+  <link rel="stylesheet" href="./css/style.css">
+  <script vite-ignore src="js/jquery.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </head>
 <body>
 <div id="leftbar">
@@ -30,7 +28,7 @@ ob_start();
 <div id="gray"></div>
 <div><img id="bgImage"></div>
 <div id="about" style="display:none;">
-<?php include('lang/en-us.php') ?>
+<!-- about -->
 </div>
 <table id="timer" border="0"><tbody>
 <tr><td id="container">
@@ -42,8 +40,3 @@ ob_start();
 <tr><td id="multiphase"></td></tr>
 </tbody></table>
 </body></html>
-<?php
-$__e = '"' . md5($__h = ob_get_clean()) . '"';
-header('ETag: ' . $__e);
-if (in_array(trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''), [$__e, 'W/' . $__e], true)) exit(http_response_code(304));
-echo $__h;

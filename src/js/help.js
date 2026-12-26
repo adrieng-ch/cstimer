@@ -1,6 +1,7 @@
-"use strict";
+import { execMain } from "./lib/utillib.js";
+import { kernel } from "./kernel.js";
 
-var help = execMain(function(regProp, setProp, getProp) {
+export var help = execMain(function(regProp, setProp, getProp) {
 
 	var docs = {};
 

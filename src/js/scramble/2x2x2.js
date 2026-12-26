@@ -1,4 +1,9 @@
-var scramble_222 = (function (rn) {
+import { mathlib } from "../lib/mathlib.js";
+import { cubeutil } from "../lib/cubeutil.js";
+import { scrMgr } from "./scramble.js";
+import { late } from "../lib/late.js";
+
+export var scramble_222 = (function (rn) {
     var solv = new mathlib.Solver(3, 3, [
         [0, [doPermMove, "p", 7], 5040],
         [0, [doOriMove, "o", 7, -3], 729],
@@ -459,7 +464,7 @@ var scramble_222 = (function (rn) {
         if (!canvas) {
             return [llface, null, llnames[cases]];
         }
-        image.llImage.drawImage(llface, null, canvas);
+        late.image.llImage.drawImage(llface, null, canvas);
     }
 
     var c2LLPattern = "0-1---2-36-7---R-R4-5---F-FD-D---D-Da-b---L-L8-9---B-B";

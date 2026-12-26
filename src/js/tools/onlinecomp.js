@@ -1,6 +1,15 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { exportFunc } from "../export.js";
+import { logohint } from "../logohint.js";
+import { scramble } from "../scramble/scramble.js";
+import { TimeStat } from "../stats/timestat.js";
+import { stats } from "../stats/stats.js";
+import { tools } from "./tools.js";
+import { exportExt } from "../export_ext.js";
+import { late } from "../lib/late.js";
 
-var onlinecomp = execMain(function() {
+export var onlinecomp = execMain(function() {
 	var accountDiv = $('<div>');
 	var wcaSpan = $('<span class="click">');
 	var uidSpan = $('<span class="click">');
@@ -460,3 +469,5 @@ var onlinecomp = execMain(function() {
 		getScrambles: getScrambles
 	}
 });
+
+late.onlinecomp = onlinecomp;

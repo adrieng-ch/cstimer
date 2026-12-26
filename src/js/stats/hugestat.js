@@ -1,6 +1,12 @@
-"use strict";
+import { execMain } from "../lib/utillib.js";
+import { kernel } from "../kernel.js";
+import { scramble } from "../scramble/scramble.js";
+import { storage } from "../lib/storage.js";
+import { TimeStat } from "./timestat.js";
+import { stats } from "./stats.js";
+import { late } from "../lib/late.js";
 
-var crossSessionStats = execMain(function(kpretty, round, kpround) {
+export var crossSessionStats = execMain(function(kpretty, round, kpround) {
 	var langStr = STATS_XSESSION_DATE.split('|');
 	var toolDiv = $('<div />').css('text-align', 'center').css('font-size', '0.7em')
 	var infoDiv = $('<div />');
@@ -161,8 +167,8 @@ var crossSessionStats = execMain(function(kpretty, round, kpround) {
 
 	$(function() {
 		toolDiv.append(nameSelect, dateSelect, scrSelect, ' ', calcSpan, '<br>', infoDiv);
-		if (typeof tools != "undefined") {
-			tools.regTool('hugestats', TOOLS_HUGESTATS, execFunc);
+		if (typeof late.tools != "undefined") {
+			late.tools.regTool('hugestats', TOOLS_HUGESTATS, execFunc);
 		}
 		kernel.regListener('labelstat', 'property', procSignal, /^sessionData$/);
 	});
@@ -174,3 +180,5 @@ var crossSessionStats = execMain(function(kpretty, round, kpround) {
 		}
 	}
 }, [kernel.pretty, kernel.round, kernel.pround]);
+
+late.crossSessionStats = crossSessionStats;

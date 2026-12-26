@@ -1,6 +1,7 @@
-"use strict";
+import { mathlib } from "./mathlib.js";
+import { late } from "./late.js";
 
-var cubeutil = (function () {
+export var cubeutil = (function () {
     function toEqus(facelet) {
         var col2equ = {};
         for (var i = 0; i < facelet.length; i++) {
@@ -409,7 +410,7 @@ var cubeutil = (function () {
 
     function getScrambledState(scramble, reqFace) {
         var scrSeq = scramble[1];
-        if (!tools.isPuzzle("333", scramble)) {
+        if (!late.tools.isPuzzle("333", scramble)) {
             return;
         }
         var scr = parseScramble(scrSeq, "URFDLB");
@@ -532,8 +533,8 @@ var cubeutil = (function () {
         scramble = scramble || "";
         if (addPreScr) {
             scramble =
-                kernel.getProp(
-                    tools.isCurTrainScramble() ? "preScrT" : "preScr",
+                late.kernel.getProp(
+                    late.tools.isCurTrainScramble() ? "preScrT" : "preScr",
                 ) +
                 " " +
                 scramble;
@@ -585,8 +586,8 @@ var cubeutil = (function () {
 
     function getPreConj() {
         // TODO 24 cases, use map insetad of calculation
-        var preScr = kernel
-            .getProp(tools.isCurTrainScramble() ? "preScrT" : "preScr", "")
+        var preScr = late.kernel
+            .getProp(late.tools.isCurTrainScramble() ? "preScrT" : "preScr", "")
             .split(" ");
         var cc = new mathlib.CubieCube();
         for (var i = 0; i < preScr.length; i++) {
@@ -607,16 +608,16 @@ var cubeutil = (function () {
         if (
             puzzle &&
             !dim[puzzle] &&
-            typeof tools != "undefined" &&
-            tools.puzzleType
+            typeof late.tools != "undefined" &&
+            late.tools.puzzleType
         ) {
-            puzzle = tools.puzzleType(puzzle) || puzzle;
+            puzzle = late.tools.puzzleType(puzzle) || puzzle;
         }
         if (!puzzle || !dim[puzzle]) {
             puzzle =
-                (typeof tools != "undefined" &&
-                    tools.getCurPuzzle &&
-                    tools.getCurPuzzle()) ||
+                (typeof late.tools != "undefined" &&
+                    late.tools.getCurPuzzle &&
+                    late.tools.getCurPuzzle()) ||
                 "333";
         }
         var url =

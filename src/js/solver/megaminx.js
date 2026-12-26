@@ -1,6 +1,7 @@
-"use strict";
+import { DEBUG } from "../lib/utillib.js";
+import { mathlib } from "../lib/mathlib.js";
 
-var mgmsolver = (function() {
+export var mgmsolver = (function() {
 
 	function MgmCubie() {
 		this.corn = [];
