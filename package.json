@@ -7,6 +7,6 @@
     "build": "bun build.js",
     "build:module": "bun build.js module",
     "start": "bun docker/server.js",
-    "test": "bun test docker"
+    "test": "bun run build && bun run build:module && bun test"
   }
 }

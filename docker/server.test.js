@@ -1,4 +1,4 @@
-// Needs a built site: bun run build && bun run test
+// Needs a built site, see the test script in package.json
 import { afterAll, expect, test } from 'bun:test';
 
 const hits = [];
@@ -42,12 +42,13 @@ test('static files: type, gzip, revalidation', async () => {
 		expect(await res.bytes()).toEqual(await (await get(path, plain)).bytes());
 		expect((await get(path, { headers: { 'If-None-Match': res.headers.get('etag') } })).status).toBe(304);
 	}
-	expect((await get('/js/cstimer.js', gzip)).headers.get('content-encoding')).toBe('gzip');
+	const brotli = { decompress: false, headers: { 'Accept-Encoding': 'gzip, br' } };
+	expect((await get('/js/cstimer.js', brotli)).headers.get('content-encoding')).toBe('br');
 	expect((await get('/', { method: 'POST' })).status).toBe(405);
 });
 
 test('nothing outside the site is served', async () => {
-	for (const path of ['/nope', '/../server.js', '/%2e%2e/server.js', '/..%2fserver.js', '/apix', '/js/']) {
+	for (const path of ['/nope', '/../server.js', '/%2e%2e/server.js', '/..%2fserver.js', '/apix', '/js/', '/js/cstimer.js.br']) {
 		expect((await get(path)).status).toBe(404);
 	}
 	expect(hits).toEqual([]);

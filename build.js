@@ -1,10 +1,13 @@
 // Builds csTimer with Bun: `bun run build` writes the static site to dist/local,
 // `bun run build:module` the npm module.
 import { rm } from 'node:fs/promises';
+import { brotliCompressSync } from 'node:zlib';
 
 const OUT = 'dist/local/';
 const EXT_START = 'js/lib/threemin.js'; // this script and those after it load later, as cstimer_ext.js
-const minifier = new Bun.Transpiler({ loader: 'js', target: 'browser', minify: { whitespace: true, syntax: true } });
+const transpiler = identifiers => new Bun.Transpiler({ loader: 'js', target: 'browser', minify: { whitespace: true, syntax: true, identifiers } });
+const minifier = transpiler(false);
+const shortener = transpiler(true); // also renames, except names that a file uses but does not declare
 
 const read = path => Bun.file(path).text();
 
@@ -15,13 +18,26 @@ function replace(text, from, to) {
 	return text.replace(from, () => to);
 }
 
+// Shortens local names but not the globals that scripts share: those are declared after minifying.
+function minify(code) {
+	if (/^(const|let|class|function) /m.test(code)) {
+		return minifier.transformSync(code);
+	}
+	const globals = new Set();
+	code = code.replace(/^var (\w+) = /gm, (_, name) => {
+		globals.add(name);
+		return name + ' = ';
+	});
+	return (globals.size ? `var ${[...globals]};` : '') + shortener.transformSync(code);
+}
+
 // The sources are plain scripts that share globals, so they are joined, not bundled.
 async function bundle(files, defines = {}) {
-	let code = (await Promise.all(files.map(read))).join('\n;');
-	for (const name in defines) {
-		code = replace(code, `const ${name} = true;`, `const ${name} = ${defines[name]};`);
+	const sources = await Promise.all(files.map(read));
+	for (const name in defines) { // all are in utillib.js, which comes first
+		sources[0] = replace(sources[0], `const ${name} = true;`, `const ${name} = ${defines[name]};`);
 	}
-	return minifier.transformSync(code);
+	return sources.map(minify).join('\n;');
 }
 
 // The few PHP constructs in the English page. Fails on any other.
@@ -63,6 +79,9 @@ async function buildSite() {
 	// A changed cache name makes browsers replace what their service worker holds
 	const hash = new Bun.CryptoHasher('md5').update(Object.values(files).join('')).digest('hex');
 	files['sw.js'] = (await read('dist/sw.js')).replace(/var CACHE_NAME = .*/, `var CACHE_NAME = "cstimer_cache_${hash}";`);
+	for (const name in files) {
+		files[name + '.br'] = brotliCompressSync(files[name]);
+	}
 	files['cstimer.webmanifest'] = Bun.file('src/cstimer.webmanifest');
 	files['cstimer512x512.png'] = Bun.file('src/cstimer512x512.png');
 

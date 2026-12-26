@@ -7,11 +7,15 @@ const HOP_BY_HOP = ['connection', 'keep-alive', 'proxy-connection', 'te', 'trail
 
 const files = new Map();
 for await (const name of new Bun.Glob('**/*').scan(ROOT)) {
+	if (name.endsWith('.br')) {
+		continue;
+	}
 	const file = Bun.file(`${ROOT}/${name}`);
 	const body = await file.bytes();
+	const brotli = Bun.file(`${ROOT}/${name}.br`);
 	files.set('/' + name, {
 		body,
-		gzip: COMPRESSIBLE.test(file.type) && Bun.gzipSync(body),
+		brotli: await brotli.exists() && await brotli.bytes(),
 		type: file.type,
 		etag: `W/"${Bun.hash(body).toString(36)}"`,
 	});
@@ -21,9 +25,14 @@ if (!files.has('/index.html')) {
 }
 files.set('/', files.get('/index.html'));
 
-const acceptsGzip = req => /\bgzip\b/.test(req.headers.get('accept-encoding') || '');
+const accepts = (req, encoding) => (req.headers.get('accept-encoding') || '').includes(encoding);
+const noContent = () => new Response(null, { status: 204 });
 
-function serveFile(req, file) {
+function serveFile(req) {
+	const file = files.get(new URL(req.url).pathname);
+	if (!file) {
+		return new Response('Not Found', { status: 404 });
+	}
 	if (req.method != 'GET' && req.method != 'HEAD') {
 		return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 	}
@@ -33,14 +42,15 @@ function serveFile(req, file) {
 		return new Response(null, { status: 304, headers });
 	}
 	headers['Content-Type'] = file.type;
-	if (file.gzip && acceptsGzip(req)) {
-		headers['Content-Encoding'] = 'gzip';
-		return new Response(file.gzip, { headers });
+	if (file.brotli && accepts(req, 'br')) {
+		headers['Content-Encoding'] = 'br';
+		return new Response(file.brotli, { headers });
 	}
 	return new Response(file.body, { headers });
 }
 
-async function proxy(req, url) {
+async function proxy(req) {
+	const url = new URL(req.url);
 	const reqHeaders = new Headers(req.headers);
 	HOP_BY_HOP.forEach(name => reqHeaders.delete(name));
 	reqHeaders.set('Accept-Encoding', 'identity'); // compressed below
@@ -64,7 +74,7 @@ async function proxy(req, url) {
 	let body = res.body;
 	if (body && res.status == 200 && COMPRESSIBLE.test(headers.get('content-type') || '')) {
 		headers.append('Vary', 'Accept-Encoding');
-		if (acceptsGzip(req) && req.method == 'GET' && !headers.has('content-encoding')) {
+		if (accepts(req, 'gzip') && req.method == 'GET' && !headers.has('content-encoding')) {
 			headers.delete('content-length');
 			headers.set('Content-Encoding', 'gzip');
 			const etag = headers.get('etag');
@@ -79,18 +89,17 @@ const server = Bun.serve({
 	port: process.env.PORT || 8080,
 	idleTimeout: TIMEOUT,
 	maxRequestBodySize: 64 << 20,
-	fetch(req) {
-		const url = new URL(req.url);
-		if (/^\/(api|stats)(\/|$)/.test(url.pathname)) {
-			return proxy(req, url);
-		}
+	routes: {
+		'/api': proxy,
+		'/api/*': proxy,
+		'/stats': proxy,
+		'/stats/*': proxy,
+		'/healthz': noContent,
 		// csTimer reports usage and errors to these two; nothing collects them
-		if (/^\/(healthz|stat\.php|bug\.php)$/.test(url.pathname)) {
-			return new Response(null, { status: 204 });
-		}
-		const file = files.get(url.pathname);
-		return file ? serveFile(req, file) : new Response('Not Found', { status: 404 });
+		'/stat.php': noContent,
+		'/bug.php': noContent,
 	},
+	fetch: serveFile,
 });
 console.log(`Serving ${ROOT} on port ${server.port}, cube-db at ${UPSTREAM}`);
 
