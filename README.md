@@ -40,6 +40,10 @@ Since [8280fda](https://github.com/cs0x7f/cstimer/commit/8280fdab9628c605c9abc1b
 
 Some features of csTimer may not work properly on domains other than "cstimer.net", especially online export/import, due to callback URL verification. If you want to use csTimer as part of your own website, embedding it via an `<iframe>` is recommended.
 
+# Building
+
+[Bun](https://bun.sh/) is the only requirement. `bun run build` writes the English static site to `dist/local`, and `bun run start` serves it and proxies `/api` and `/stats` to `API_UPSTREAM` (default `http://cube-db:8080`). `bun run test` tests the server, `bun run build:module` builds the npm module, and `docker/Dockerfile` builds the image.
+
 # csTimer Module
 
 Since [cb6c4266](https://github.com/cs0x7f/cstimer/commit/cb6c42667dc5e68717b2d5ac8fb0623f87a5f1cd), you can use some csTimer features through the npm package [cstimer_module](https://www.npmjs.com/package/cstimer_module), e.g. generating large amounts of scrambles. For usage details, refer to the npm page. If you run into any problems, please open an issue in this repository.
