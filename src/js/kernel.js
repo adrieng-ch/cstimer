@@ -269,7 +269,7 @@ var kernel = execMain(function() {
 				generateDiv();
 				return false;
 			}], [BUTTON_EXPORT.replace(/-?<br>-?/g, ''), exportFunc.exportProperties]], 'option', BUTTON_OPTIONS.replace(/-?<br>-?/g, ''), function() {
-				right.find('select[name="lang"]').focus().blur();
+				right.find('select').first().focus().blur();
 				scrollToModule();
 			});
 			return;
@@ -364,27 +364,7 @@ var kernel = execMain(function() {
 	var regProp = property.reg;
 
 	$(function() {
-		var curLang = LANG_CUR || 'en-us';
-		regProp('kernel', 'lang', 1, 'Language', [curLang, (LANG_SET + '|h').split('|').slice(1), (LANG_STR + '|help translation').split('|')]);
-		setProp('lang', curLang);
 		regProp('kernel', 'showad', 0, PROPERTY_SHOWAD, [true]);
-		regListener('kernel', 'property', function(signal, value) {
-			if (value[1] == curLang || value[2] != "modify") {
-				return;
-			} else if (value[1] == 'h') {
-				if ($.confirm(CONFIRM_TRANSLATE)) {
-					window.location.href = 'https://crowdin.com/project/cstimer';
-				}
-			} else {
-				window.location.href = '?lang=' + value[1];
-			}
-			setProp('lang', curLang);
-		}, /^lang$/);
-		if ($.urlParam('lang')) {
-			var langParam = "lang=" + $.urlParam('lang');
-			document.cookie = langParam + "; expires=Fri, 31 Dec 9999 23:59:59 GMT; path=/";
-			$.clearUrl('lang');
-		}
 	});
 
 	var ui = (function() {

@@ -2,9 +2,9 @@
 
 class WcaOauth
 {
-    CONST ACCESS_TOKEN_URI = "https://www.worldcubeassociation.org/oauth/token";
-    CONST OAUTH_AUTHORIZE_URI = "https://www.worldcubeassociation.org/oauth/authorize";
-    CONST USER_URI = "https://www.worldcubeassociation.org/api/v0/me";
+    const ACCESS_TOKEN_URI = 'https://www.worldcubeassociation.org/oauth/token';
+    const OAUTH_AUTHORIZE_URI = 'https://www.worldcubeassociation.org/oauth/authorize';
+    const USER_URI = 'https://www.worldcubeassociation.org/api/v0/me';
 
     protected $applicationId;
     protected $applicationSecret;
@@ -14,7 +14,7 @@ class WcaOauth
     protected static $requiredOptions = array(
         'applicationId',
         'applicationSecret',
-        'redirectUri'
+        'redirectUri',
     );
 
     protected $accessToken;
@@ -26,7 +26,7 @@ class WcaOauth
 
     protected function checkRequiredOptionsSet()
     {
-        foreach (self::$requiredOptions AS $value) {
+        foreach (self::$requiredOptions as $value) {
             if (!isset($this->$value)) {
                 throw new Exception("$value is a required option!");
             }
@@ -35,7 +35,7 @@ class WcaOauth
 
     protected function setOptions($options)
     {
-        foreach ($options AS $key => $value) {
+        foreach ($options as $key => $value) {
             $this->$key = $value;
         }
 
@@ -78,7 +78,7 @@ class WcaOauth
 
     protected function throwIfError($jsonResult)
     {
-        $error = "";
+        $error = '';
 
         if (isset($jsonResult->error)) {
             $error .= "Error: $jsonResult->error";
@@ -102,7 +102,7 @@ class WcaOauth
             'scope' => implode(' ', $this->scope),
         ]);
 
-        return sprintf("%s?%s", self::OAUTH_AUTHORIZE_URI, $params);
+        return sprintf('%s?%s', self::OAUTH_AUTHORIZE_URI, $params);
     }
 
     /**
@@ -135,18 +135,16 @@ class WcaOauth
     public function getUser()
     {
         if (!$this->accessToken) {
-            throw new WcaOauthException("You must call fetchAccessToken first.");
+            throw new WcaOauthException('You must call fetchAccessToken first.');
         }
 
         $headers = array(
-          "Authorization: Bearer $this->accessToken",
+            "Authorization: Bearer $this->accessToken",
         );
 
         return $this->curlJson(self::USER_URI, null, $headers)->me;
     }
 }
 
-class WcaOauthException extends Exception
-{
+class WcaOauthException extends Exception {}
 
-}

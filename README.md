@@ -20,12 +20,6 @@ HTTPS is recommended when visiting csTimer. HTTP still works, but some features 
 
 csTimer can work as a native app on mobile devices thanks to [Progressive Web Apps](https://developers.google.com/web/progressive-web-apps/). When you open csTimer in Chrome or another modern browser on a mobile device, it will ask whether to add csTimer to your home screen. You can then use csTimer like a native app, including offline.
 
-# Translation
-
-[![Crowdin](https://badges.crowdin.net/cstimer/localized.svg)](https://crowdin.com/project/cstimer)
-
-If you would like to help translate csTimer into your native language, go to [this page](https://crowdin.com/project/cstimer) and select your language. If your language is not listed, contact me and I will add it.
-
 # Data Storage
 
 Currently, all data (including settings, session data, etc.) is stored in the browser. More specifically, settings are stored in localStorage, while session data (except session metadata) is stored in IndexedDB, or in localStorage if IndexedDB is unavailable.
@@ -42,7 +36,7 @@ Some features of csTimer may not work properly on domains other than "cstimer.ne
 
 # Building
 
-[Bun](https://bun.sh/) is the only requirement. `bun run build` writes the English static site to `dist/local`, and `bun run start` serves it and proxies `/api` and `/stats` to `API_UPSTREAM` (default `http://cube-db:8080`). `bun run test` builds everything and tests it, `bun run build:module` builds the npm module, and `docker/Dockerfile` builds the image.
+[Bun](https://bun.sh/) is the only requirement. `bun run build` writes the static site to `dist/local`, and `bun run start` serves it and proxies `/api` and `/stats` to `API_UPSTREAM` (default `http://cube-db:8080`). `bun run test` builds everything and tests it, `bun run build:module` builds the npm module, and `docker/Dockerfile` builds the image.
 
 # csTimer Module
 

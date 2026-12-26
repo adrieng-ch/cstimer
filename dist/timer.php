@@ -30,7 +30,7 @@ ob_start();
 <div id="gray"></div>
 <div><img id="bgImage"></div>
 <div id="about" style="display:none;">
-<?php include('lang/'.$lang.'.php') ?>
+<?php include('lang/en-us.php') ?>
 </div>
 <table id="timer" border="0"><tbody>
 <tr><td id="container">

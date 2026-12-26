@@ -1,5 +1,4 @@
-<h1>csTimer version <?php echo $version;?> - Professional Speedcubing/Training Timer</h1>
-<?php include('lang.php') ?>
+<h1>csTimer version <?php echo $version; ?> - Professional Speedcubing/Training Timer</h1>
 <h2>Introduction</h2>
 <p>csTimer is a professional timing program designed for Rubik's cube speedsolvers, it provides:</p>
 <ul>
@@ -165,7 +164,7 @@
 <li><a class="click" href="/2012.02.29/" title="">csTimer version 2012.02.29</a></li>
 </ul>
 <h2>Color schemes</h2>
-<?php include('color.php') ?>
+<?php include 'color.php' ?>
 <div class="donate helptable" style="line-height:1.5em;">
 <h2>Hardware compatible with csTimer</h2>
 <p>In addition to timing by keyboard, csTimer also supports Bluetooth Smart Cubes and Smart Timers.</p>
@@ -207,3 +206,4 @@
 </ul>
 <p>If you have difficulties with cube MAC address, you may read <a class="click" href="https://gist.github.com/afedotov/52057533a8b27a0277598160c384ae71" title="">GAN Smart Cubes MAC address FAQ</a>.</p>
 </div>
+

@@ -1,12 +1,12 @@
 {
-  "name": "cstimer",
-  "private": true,
-  "type": "module",
-  "packageManager": "bun@1.4.5",
-  "scripts": {
-    "build": "bun build.js",
-    "build:module": "bun build.js module",
-    "start": "bun docker/server.js",
-    "test": "bun run build && bun run build:module && bun test"
-  }
+    "name": "cstimer",
+    "private": true,
+    "type": "module",
+    "packageManager": "bun@1.4.5",
+    "scripts": {
+        "build": "bun build.js",
+        "build:module": "bun build.js module",
+        "start": "bun docker/server.js",
+        "test": "bun run build && bun run build:module && bun test"
+    }
 }
