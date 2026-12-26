@@ -1,7 +1,5 @@
-import { execMain } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { grouplib } from "../lib/grouplib.js";
-import { tools } from "./tools.js";
 
 export var thistlethwaite = (function() {
 
@@ -188,98 +186,8 @@ export var thistlethwaite = (function() {
 		}
 	}
 
-	execMain(function() {
-
-		var table = $('<table class="table">');
-		var nisschk;
-		var solTd = [];
-		var stepNames = ['EO', 'DR', 'HTR', 'OK'];
-		var skeleton = [];
-		var scramble = "";
-		var stepData = [];
-		var useNiss = false;
-		var tryMultiAxis = true;
-		var nSols = 5;
-
-		function procClick(e) {
-			var elem = $(e.target);
-			var data = elem.attr('data');
-			if (!data) {
-				return;
-			} else if (data == 'niss') {
-				if (useNiss != (!!nisschk.prop('checked'))) {
-					useNiss = !useNiss;
-					procScramble(scramble);
-				}
-			} else if (data.startsWith('step')) {
-				renderTable(~~data.slice(4));
-			} else if (data.startsWith('sol')) {
-				data = data.slice(3).split('_');
-				var step = ~~data[0];
-				var sol = ~~data[1];
-				skeleton[step] = stepData[step][sol];
-				skeleton.length = step + 1;
-				stepData = fillStepsCandidates(scramble, skeleton, useNiss, tryMultiAxis, nSols);
-				for (var i = 0; i < 4; i++) {
-					skeleton[i] = stepData[i][0];
-				}
-				renderTable(step);
-			}
-		}
-
-		function renderTable(step) {
-			table.empty();
-			nisschk = $('<input type="checkbox" data="niss">').prop('checked', useNiss);
-			table.append($('<tr>').append('<th>Step</th><th>Solution</th>', $('<th>').append($('<label>').append('NISS', nisschk))));
-			for (var i = 0; i < 4; i++) {
-				var tr = $('<tr>').append('<td>' + stepNames[i] + '</td>');
-				solTd[i] = $('<td style="text-align:left" colspan=2>');
-				tr.append(solTd[i]);
-				tr.appendTo(table);
-				solTd[i].append($('<span class="click" data="step' + i + '">' + toPrettyStyle(skeleton[i]) + '</span>').click(procClick));
-			}
-			if (step != -1) {
-				var stepTd = solTd[step];
-				var stepSols = stepData[step];
-				stepTd.empty();
-				stepTd.append('<span>' + toPrettyStyle(stepSols[0]) + '</span>');
-				for (var j = 1; j < stepSols.length; j++) {
-					stepTd.append('<br>', $('<span class="click" data="sol' + step + '_' + j + '">' + toPrettyStyle(stepSols[j]) + '</span>').click(procClick));
-				}
-			}
-			nisschk.reclk(procClick);
-		}
-
-		function procScramble(_scramble) {
-			scramble = _scramble;
-			stepData = fillStepsCandidates(scramble, [], useNiss, tryMultiAxis, nSols);
-			for (var i = 0; i < 4; i++) {
-				skeleton[i] = stepData[i][0];
-			}
-			renderTable(-1);
-		}
-
-		function execFunc(fdiv) {
-			if (!fdiv) {
-				return;
-			}
-			fdiv.empty();
-			var scramble = tools.getCurScramble();
-			if (tools.isPuzzle('333') && /^[URFDLB 2']+$/.exec(scramble[1])) {
-				fdiv.append(table);
-				procScramble(scramble[1]);
-			} else {
-				fdiv.html(IMAGE_UNAVAILABLE);
-				return;
-			}
-		}
-
-		$(function() {
-			tools.regTool('333thistle', TOOLS_SOLVERS + '>EO DR HTR OK', execFunc);
-		});
-	});
-
 	return {
-		fillStepsCandidates: fillStepsCandidates
+		fillStepsCandidates: fillStepsCandidates,
+		toPrettyStyle: toPrettyStyle
 	}
 })();

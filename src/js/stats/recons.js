@@ -611,7 +611,7 @@ export var caseStat = execMain(function() {
 
 		var barClasses = ['sty2', ''];
 		for (var row of trdata) {
-			row.push(late.trainStat.renderCaseRow(table, row, imgGen, barClasses).attr('src'));
+			row.push(renderCaseRow(table, row, imgGen, barClasses).attr('src'));
 		}
 		methodStepSelect.rechg(procMethodChange);
 		if (nvalid == 0) {
@@ -619,6 +619,33 @@ export var caseStat = execMain(function() {
 			return [cfg.step, []];
 		}
 		return [cfg.step, trdata];
+	}
+
+	function bar(width, cls) {
+		return '<span class="cntbar' + (cls ? ' ' + cls : '') + '" style="height:0.25em;float:left;border:none;width:' + width + '%;">&nbsp;</span>';
+	}
+
+	function renderCaseRow(table, row, imgGen, barClasses) {
+		var cells = '';
+		for (var i = 5; i < row.length; i++) {
+			cells += '<td style="padding-bottom:0;padding-top:0;">' + row[i] + '</td>';
+		}
+		var tr = $('<tr>' +
+			'<td rowspan=2 style="padding-bottom:0;padding-top:0;">' + row[1] + '</td>' +
+			'<td rowspan=2 style="padding:0;width:2em;"><img/></td>' +
+			'<td rowspan=2 style="padding-bottom:0;padding-top:0;">' + row[2] + '</td>' +
+			'<td colspan=4 style="padding:0;">' +
+			bar(row[3], barClasses[0]) + bar(row[4], barClasses[1]) +
+			'</td></tr><tr>' + cells + '</tr>');
+		var img = tr.find('img');
+		img.css({
+			'width': '2em',
+			'height': '2em',
+			'display': 'block'
+		});
+		imgGen(row[0], img);
+		table.append(tr);
+		return img;
 	}
 
 	function procMethodChange(e) {

@@ -2,7 +2,7 @@
 //   bun test/parity.js <site dir> <out.json>        records
 //   bun test/parity.js <site dir> <reference dir>   records both and shows the differences
 import { chromium } from "playwright-core";
-import { readdirSync, statSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 
 const TOOLS = [
     "image", "stats", "cross", "distribution", "trend", "hugestats", "dlyheat", "dlystat",
@@ -43,6 +43,40 @@ const solves = Array.from({ length: 130 }, (_, i) => [
     1768000000 + i * 3000,
 ]);
 
+// PLL cases, for the training statistics
+const plls = [
+    "R U R' U' R' F R2 U' R' U' R U R' F'",
+    "F R U' R' U' R U R' F' R U R' U' R' F R F'",
+    "R U' R U R U R U' R' U' R2",
+];
+const pllSolves = solves.slice(0, 30).map((solve, i) => [solve[0], plls[i % 3], "", solve[3]]);
+const twoSessions = JSON.stringify({
+    1: { name: "one", opt: {}, rank: 1 }, // as the page saves it; if that changes something, the old tool forgets its choices
+    2: { name: "two & more", opt: { scrType: "222so" }, rank: 2 },
+});
+
+// The scramble type belongs to the session
+const scrambling = (type) => ({ sessionData: JSON.stringify({ 1: { name: "1", opt: { scrType: type }, rank: 1 } }) });
+
+// Things to do in a tool: [name, properties, solves, steps]. A step is a selector to click,
+// or a selector and the value to give it.
+const USES = [
+    ["trend", {}, solves, [3, 2, 0, 3, 1, 4].map((button) => `.click:eq(${button})`)],
+    ["trainstat", scrambling("pll"), pllSolves, [["select", "OLL"], ["select", "PLL"], ["select", "AUTO"]]],
+    ["trainstat", {}, solves, [["select", "PLL"]]],
+    ["hugestats", { sessionN: 2, sessionData: twoSessions }, solves, [".click", ["select:eq(0)", "one"], ".click:eq(0)", ["select:eq(2)", "222so"], ".click:eq(0)", ["select:eq(1)", "7"], ".click:eq(0)"]],
+    ["eoline", { solSpl: true }, solves, [".sol:eq(0) .click:eq(0)", ".sol:eq(0) .click:eq(0)", ".sol:eq(1) .click:eq(1)"]],
+    ["eocross", {}, solves, []],
+    ["roux1", { solSpl: true }, solves, [".sol:eq(0) .click:eq(1)", ...Array(7).fill(".sol:eq(1) .click:eq(0)")]],
+    ["roux1", scrambling("222so"), solves, []],
+    ["333thistle", {}, solves, [".click:eq(1)", ".click:eq(3)", "input", ".click:eq(2)", ".click:eq(2)"]],
+    ["333thistle", scrambling("222so"), solves, []],
+    ["pat3x3", {}, solves, [["select", "****U********R********F********D********L********B****"], ["select", "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"], ".click"]],
+    ["pat3x3", scrambling("222so"), solves, []],
+    ["mtrnm", {}, solves, [["input:eq(0)", "120"], ["input:eq(1)", "5"], ".click:eq(0)", "input:checkbox", ["input:text", "3, 1,x,2.5"], ".click:eq(0)", "input:checkbox"]],
+    ["stackmatutil", {}, solves, [".click"]],
+];
+
 async function serve(dir) {
     return Bun.serve({
         port: 0,
@@ -59,6 +93,12 @@ const clean = (html) =>
     html
         // what Svelte writes differently, without a visible effect
         .replace(/<!--.*?-->/g, "")
+        .replace(/<canvas [^>]*>/g, (tag) => tag.match(/[\w-]+="[^"]*"/g).sort().join(" "))
+        .replace(/ data="(step\d|sol\d_\d|niss|[xypmls])"/g, "")
+        .replace(/ style="display: inline;"| class=""/g, "")
+        .replace(/<div><\/div>/g, "")
+        .replace(/(<input type="range") value="\d+"/g, "$1")
+        .replace(/\s+(?=<br>)/g, "")
         .replace(/\d+\.\d{4,}(?=em)/g, (n) => (+n).toFixed(3))
         .replace(/(<br>|<\/table>)\s+/g, "$1")
         // jQuery writes out this default when the body exists already, as it does for modules
@@ -72,7 +112,7 @@ const clean = (html) =>
 async function record(browser, dir) {
     const server = await serve(dir);
     const result = {};
-    async function open(name, props, use) {
+    async function open(name, props, use, stored = solves) {
         const context = await browser.newContext({
             viewport: { width: 1200, height: 800 },
             serviceWorkers: "block",
@@ -98,7 +138,7 @@ async function record(browser, dir) {
                             t.oncomplete = () => (req.result.close(), resolve());
                         };
                     }),
-                [props, solves],
+                [props, stored],
             );
             await context.addInitScript(fixate);
             await page.goto(server.url.href);
@@ -194,6 +234,58 @@ async function record(browser, dir) {
             }),
         ),
     ];
+    USES.forEach(([tool, props, stored, steps], i) =>
+        jobs.push(() =>
+            open(
+                `using ${tool} ${i}`,
+                { ...props, tools: true, NTools: 1, toolsfunc: JSON.stringify([tool]) },
+                async (page) => {
+                    // what is visible, as the markup may differ
+                    const look = () =>
+                        page.evaluate(() => {
+                            const tool = $("#toolsDiv > div > div").first();
+                            const dialog = $(".dialog:visible");
+                            const values = (from) => from.find("input,select").map((_, e) => (e.type == "checkbox" ? e.checked : $(e).val())).get();
+                            const pictures = tool.find("canvas").map((_, c) => c.toDataURL()).get().concat(tool.find("img").map((_, e) => e.src).get());
+                            const text = (from) => (from[0]?.innerText || "").replace(/[\s\xa0]+/g, " ").trim();
+                            const { beepEn, beepAt, scrType } = JSON.parse(localStorage.properties);
+                            return [text(tool), values(tool), pictures, text(dialog), dialog.attr("class"), [beepEn, beepAt, scrType]].map((x) => JSON.stringify(x)).join("\n");
+                        });
+                    const seen = [await look()];
+                    for (const step of steps) {
+                        const found = await page.evaluate(([selector, value]) => {
+                            const element = $("#toolsDiv > div > div").first().find(selector).first();
+                            if (value === undefined) {
+                                element[0]?.click(); // not jQuery, which runs the handlers of a checkbox too early
+                            } else {
+                                element.val(value);
+                                for (const type of ["input", "change"]) element[0]?.dispatchEvent(new Event(type, { bubbles: true }));
+                            }
+                            return element.length;
+                        }, [step].flat());
+                        await page.waitForTimeout(400);
+                        seen.push(`${step}: ${found}`, await look());
+                    }
+                    // the tool has to come back as it was
+                    for (const other of ["cfm", tool]) {
+                        await page.evaluate((name) => {
+                            const [first, second] = $("#toolsDiv > div:first > span select").get();
+                            for (const option of [...first.options].keys()) {
+                                first.selectedIndex = option;
+                                $(first).change();
+                                const values = [...second.options].map((o) => o.value);
+                                if (first.value == name) return;
+                                if (values.includes(name)) return $(second).val(name).change();
+                            }
+                        }, other);
+                        await page.waitForTimeout(500);
+                    }
+                    return [...seen, "again", await look()];
+                },
+                stored,
+            ),
+        ),
+    );
     for (let i = 0; i < TOOLS.length; i += 4) {
         const four = TOOLS.slice(i, i + 4);
         jobs.push(() =>

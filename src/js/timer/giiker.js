@@ -6,7 +6,7 @@ import { kernel } from "../kernel.js";
 import { timer } from "../timer.js";
 import { scramble_333 } from "../scramble/scramble_333_edit.js";
 import { tools } from "../tools/tools.js";
-import { metronome } from "../tools/metronome.js";
+import { metronome } from "../tools/metronome";
 import { GiikerCube } from "../hardware/bluetooth.js";
 import { giikerutil } from "../tools/bluetoothutil.js";
 

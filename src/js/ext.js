@@ -12,7 +12,7 @@ import "./twisty/qcubennn.js";
 import "./twisty/qcubeminx.js";
 import "./twisty/qcubeclk.js";
 import "./hardware/stackmat.js";
-import "./tools/stackmatutil.js";
+import "./tools/stackmatutil";
 import "./timer/stackmat.js";
 import "./hardware/bluetooth.js";
 import "./hardware/giikercube.js";

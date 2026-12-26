@@ -1,7 +1,7 @@
 import { execMain } from "../lib/utillib.js";
 import { kernel } from "../kernel.js";
 import { timer } from "../timer.js";
-import { stackmatutil } from "../tools/stackmatutil.js";
+import { stackmatutil } from "../tools/stackmatutil";
 
 execMain(function(timer) {
 	var enable = false;

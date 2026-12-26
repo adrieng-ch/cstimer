@@ -32,6 +32,4 @@ import "./scramble/utilscramble.js";
 import "./tools/tools.js";
 import "./tools/image.js";
 import "./tools/cross.js";
-import "./tools/eoline.js";
-import "./tools/roux1.js";
 import "./worker.js";

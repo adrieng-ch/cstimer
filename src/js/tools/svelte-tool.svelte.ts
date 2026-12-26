@@ -1,9 +1,16 @@
 import { flushSync, mount, unmount, type Component } from "svelte";
 
+interface Options {
+    /** Whether the tool shows something about the current scramble */
+    usesScramble?: boolean;
+    /** Passed to the component, besides `version` */
+    props?: Record<string, unknown>;
+}
+
 /** Lets a Svelte component be a tool: pass `exec` to tools.regTool. */
-export function svelteTool(component: Component<any>) {
-    // Increases when the component has to read its data again
-    const props = $state({ version: 0 });
+export function svelteTool(component: Component<any>, options: Options = {}) {
+    // The version increases when the component has to read its data again
+    const props = $state({ ...options.props, version: 0 });
     let app: object | undefined;
     let host: HTMLElement | undefined;
 
@@ -26,8 +33,7 @@ export function svelteTool(component: Component<any>) {
         if (!target) {
             close();
         } else if (target == host && target.firstChild) {
-            // a new scramble changes nothing in these tools
-            if (!/^scr/.test(signal ?? "")) {
+            if (options.usesScramble || !/^scr/.test(signal ?? "")) {
                 update();
             }
         } else {
