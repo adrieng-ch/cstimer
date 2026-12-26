@@ -1,5 +1,6 @@
 // Needs both builds, see the test script in package.json
 import { expect, test } from "bun:test";
+import vm from "node:vm";
 import cstimer from "./npm_export/cstimer_module.js";
 
 test("minified solvers still give the known scrambles", () => {
@@ -28,4 +29,38 @@ test("minified solvers still give the known scrambles", () => {
 	  ,
 	  ]
 	`);
+});
+
+test("browser scripts define the animation helper and 3D classes", async () => {
+    const page = vm.createContext({
+        $: { fn: {} },
+        console,
+        navigator: {},
+        location: { protocol: "https:" },
+        localStorage: {},
+        setTimeout,
+        clearTimeout,
+        requestAnimationFrame: () => {},
+    });
+    vm.runInContext("var window = globalThis, self = globalThis;", page);
+    for (const name of [
+        "lib/utillib",
+        "lib/threemin",
+        "lib/pnltri",
+        "twisty/twisty",
+    ]) {
+        vm.runInContext(await Bun.file(`src/js/${name}.js`).text(), page);
+    }
+    expect(vm.runInContext("typeof requestAnimFrame", page)).toBe("function");
+    for (const code of [
+        "new THREE.Camera(30, 1, 0, 1000)",
+        "new THREE.Scene()",
+        "new THREE.Mesh(new THREE.Plane(1, 1), [])",
+        "new THREE.Mesh(new THREE.Ploy([[0, 0], [1, 0], [0, 1]]), [])",
+    ]) {
+        // updateMatrix is inherited from Object3D
+        expect(vm.runInContext(`typeof (${code}).updateMatrix`, page)).toBe(
+            "function",
+        );
+    }
 });

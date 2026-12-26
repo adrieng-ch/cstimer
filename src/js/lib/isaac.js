@@ -212,7 +212,7 @@ var isaac = (function () {
 
     function random() {
         return (
-            ((rand() >>> 5) * 0x4000000 + (rand() >>> 6)) / 0x20000000000000n
+            ((rand() >>> 5) * 0x4000000 + (rand() >>> 6)) / 0x20000000000000
         );
     }
 
