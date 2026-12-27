@@ -2,6 +2,8 @@ import { kernel } from "../kernel.js";
 import { THREE, cancelRequestAnimFrame } from "../lib/threemin.js";
 import { PNLTRI } from "../lib/pnltri.js";
 import { late } from "../lib/late.js";
+import { contentHeight, contentWidth, create, delayExec } from "../lib/page";
+import { getNow } from "../lib/utillib.js";
 
 /*
  * twisty.js
@@ -92,17 +94,14 @@ export var twistyjs = (function() {
 		var camera, scene, renderer;
 		var twistyCanvas;
 		var touchCube;
+		var touchCells; // from 1 to 9 in the moves
 		var cameraTheta = 0;
 		var cameraPhi = 6;
 
 		/*
 		 * Initialization Methods
 		 */
-		var twistyContainer = $('<div/>');
-		twistyContainer.css('width', '100%');
-		twistyContainer.css('height', '100%');
-		twistyContainer.css('position', 'relative');
-		twistyContainer = twistyContainer[0];
+		var twistyContainer = create('div', { style: 'width: 100%; height: 100%; position: relative' });
 
 		this.getDomElement = function() {
 			return twistyContainer;
@@ -123,8 +122,7 @@ export var twistyjs = (function() {
 			// will never fire. Thus, we must explicitly stop animating here.
 			stopAnimation();
 
-			$(twistyContainer).empty();
-			//		log("Canvas Size: " + $(twistyContainer).width() + " x " + $(twistyContainer).height());
+			twistyContainer.replaceChildren();
 
 			/*
 			 * Scene Setup
@@ -147,24 +145,23 @@ export var twistyjs = (function() {
 			twistyCanvas = renderer.domElement;
 			twistyCanvas.className = 'virtualcube';
 			twistyContainer.appendChild(twistyCanvas);
-			touchCube = $('<table class="touchcube">').appendTo(twistyContainer);
-			var trs = '';
+			touchCells = [];
+			touchCube = create('table', { className: 'touchcube' });
 			for (var i = 0; i < 3; i++) {
-				var tds = '';
+				var row = touchCube.insertRow();
 				for (var j = 0; j < 3; j++) {
-					tds += '<td data="' + (i * 3 + j + 1) + '"/>';
+					touchCells.push(row.insertCell());
 				}
-				trs += '<tr>' + tds + '</tr>';
 			}
-			touchCube.append(trs);
+			twistyContainer.append(touchCube);
 
 			if (twistyType.allowDragging && twisty.getTouchMoves) {
-				touchCube.on('mousedown', onTouchDown);
-				touchCube.on('mousemove', onTouchMove);
-				touchCube.on('mouseup', onTouchUp);
-				touchCube.on('touchstart', onTouchDown);
-				touchCube.on('touchmove', onTouchMove);
-				touchCube.on('touchend', onTouchUp);
+				touchCube.addEventListener('mousedown', onTouchDown);
+				touchCube.addEventListener('mousemove', onTouchMove);
+				touchCube.addEventListener('mouseup', onTouchUp);
+				touchCube.addEventListener('touchstart', onTouchDown);
+				touchCube.addEventListener('touchmove', onTouchMove);
+				touchCube.addEventListener('touchend', onTouchUp);
 				/*
 				twistyCanvas.addEventListener('mousedown', onCanvasDown);
 				twistyCanvas.addEventListener('mousemove', onCanvasMove);
@@ -181,18 +178,16 @@ export var twistyjs = (function() {
 		this.resize = function() {
 			// This function should be called after setting twistyContainer
 			// to the desired size.
-			var min = Math.min($(twistyContainer).width(), $(twistyContainer).height());
+			var min = Math.min(contentWidth(twistyContainer), contentHeight(twistyContainer));
 			camera = new THREE.Camera(30, 1, 0, 1000);
 			var ori = kernel.getProp('vrcOri', '6,12');
 			ori = ori.split(',');
 			moveCamera(~~ori[0] - 6, ~~ori[1] - 6);
 			camera.target.position = new THREE.Vector3(0, -0.075, 0);
 			renderer.setSize(min, min);
-			touchCube.css({
-				'width': min,
-				'height': min,
-				'font-size': min * 0.15
-			});
+			touchCube.style.width = min + 'px';
+			touchCube.style.height = min + 'px';
+			touchCube.style.fontSize = min * 0.15 + 'px';
 			render();
 		};
 
@@ -229,18 +224,25 @@ export var twistyjs = (function() {
 			var obj = event.target;
 			if (event.type.startsWith('touch')) {
 				obj = document.elementFromPoint(
-					event.originalEvent.changedTouches[0].pageX,
-					event.originalEvent.changedTouches[0].pageY
+					event.changedTouches[0].pageX,
+					event.changedTouches[0].pageY
 				);
 			}
-			return ~~$(obj).attr('data');
+			return touchCells.indexOf(obj) + 1;
 		}
 
 		function hintBoard() {
-			touchCube.addClass('board');
-			$.delayExec('hintBoard', function() {
-				touchCube && touchCube.removeClass('board');
+			touchCube.classList.add('board');
+			delayExec('hintBoard', function() {
+				touchCube.classList.remove('board');
 			}, 5000);
+		}
+
+		function markCells(from, to, isValid) {
+			touchCells.forEach(function(cell, i) {
+				cell.classList.toggle('touchfrom', i + 1 == from || i + 1 == to && !isValid);
+				cell.classList.toggle('touchto', i + 1 == to && isValid);
+			});
 		}
 
 		function onTouchDown(event) {
@@ -248,20 +250,13 @@ export var twistyjs = (function() {
 			if (!startIdx) {
 				return;
 			}
-			touchCube.addClass('active');
+			touchCube.classList.add('active');
 			hintBoard();
 			var validMoves = twisty.getTouchMoves();
-			for (var i = 1; i <= 9; i++) {
-				var key = startIdx * 10 + i;
-				var obj = touchCube.find('[data="' + i + '"]');
-				if (key in validMoves) {
-					obj.html(validMoves[key][0]);
-				} else {
-					obj.html('');
-				}
-			}
-			touchCube.find('td').removeClass('touchfrom touchto');
-			touchCube.find('[data="' + startIdx + '"]').addClass('touchfrom');
+			touchCells.forEach(function(cell, i) {
+				cell.innerHTML = (validMoves[startIdx * 10 + i + 1] || [''])[0];
+			});
+			markCells(startIdx);
 		}
 
 		function onTouchMove(event) {
@@ -269,21 +264,16 @@ export var twistyjs = (function() {
 				return;
 			}
 			var curIdx = getTouchIdx(event);
+			touchCube.classList.toggle('active', !!curIdx);
 			if (!curIdx) {
-				touchCube.removeClass('active');
 				return;
 			}
-			touchCube.addClass('active');
 			hintBoard();
-			var validMoves = twisty.getTouchMoves();
-			var key = startIdx * 10 + curIdx;
-			touchCube.find('td').removeClass('touchfrom touchto');
-			touchCube.find('[data="' + curIdx + '"]').addClass((key in validMoves) ? 'touchto' : 'touchfrom');
-			touchCube.find('[data="' + startIdx + '"]').addClass('touchfrom');
+			markCells(startIdx, curIdx, startIdx * 10 + curIdx in twisty.getTouchMoves());
 		}
 
 		function onTouchUp(event) {
-			touchCube.removeClass('active');
+			touchCube.classList.remove('active');
 			if (!startIdx) {
 				return;
 			}
@@ -291,7 +281,10 @@ export var twistyjs = (function() {
 			if (!curIdx) {
 				return;
 			}
-			touchCube.find('td').removeClass('touchfrom touchto').html('');
+			markCells();
+			touchCells.forEach(function(cell) {
+				cell.replaceChildren();
+			});
 			var validMoves = twisty.getTouchMoves();
 			var key = startIdx * 10 + curIdx;
 			startIdx = null;
@@ -462,12 +455,12 @@ export var twistyjs = (function() {
 		}
 
 		this.addMoves = function(moves, ts) {
-			var timestamp = ts || $.now();
+			var timestamp = ts || getNow();
 			var movets = [];
 			for (var i = 0; i < moves.length; i++) {
 				movets.push([moves[i], timestamp]);
 			}
-			$.map(movets, fireMoveAdded);
+			movets.forEach(fireMoveAdded);
 			if (~~kernel.getProp('vrcSpeed', 100) == 0) {
 				return this.applyMoves(moves, ts);
 			}
@@ -486,7 +479,7 @@ export var twistyjs = (function() {
 		}
 
 		this.applyMoves = function(moves, ts) {
-			var timestamp = ts || $.now();
+			var timestamp = ts || getNow();
 			var movets = [];
 			for (var i = 0; i < moves.length; i++) {
 				movets.push([moves[i], timestamp]);
@@ -547,8 +540,8 @@ export var twistyjs = (function() {
 			if (pendingAnimationLoop === null) {
 				//log("Starting move queue: " + movesToString(moveQueue));
 				startMove();
-				lastTimeStamp = $.now();
-				pendingAnimationLoop = requestAnimFrame(animateLoop, twistyCanvas);
+				lastTimeStamp = getNow();
+				pendingAnimationLoop = requestAnimationFrame(animateLoop, twistyCanvas);
 			} else if (!currentMove[0] || twisty.isParallelMove(twisty, currentMove[0][0], moveQueue[0][0])) {
 				//			console.log('parallel');
 				startMove();
@@ -558,7 +551,7 @@ export var twistyjs = (function() {
 		var lastTimeStamp = 0;
 
 		function animateLoop(timeStamp) {
-			timeStamp = $.now();
+			timeStamp = getNow();
 			var timeProgress = (timeStamp - lastTimeStamp) / (kernel.getProp('vrcSpeed', 100) || 1e-3) * (moveQueue.length + 2) / 2;
 			lastTimeStamp = timeStamp;
 			stepAnimation(Math.max(Math.min(timeProgress, 1), 0.0001) /*animationStep*/ );
@@ -568,7 +561,7 @@ export var twistyjs = (function() {
 			// We check pendingAnimationLoop first, because the loop
 			// may have been cancelled during stepAnimation().
 			if (pendingAnimationLoop !== null) {
-				pendingAnimationLoop = requestAnimFrame(animateLoop, twistyCanvas);
+				pendingAnimationLoop = requestAnimationFrame(animateLoop, twistyCanvas);
 			}
 		}
 

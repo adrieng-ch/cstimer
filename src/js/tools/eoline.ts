@@ -3,6 +3,7 @@ import { mathlib } from "../lib/mathlib.js";
 import SolverTool from "./SolverTool.svelte";
 import { svelteTool } from "./svelte-tool.svelte";
 import { tools } from "./tools.js";
+import { whenLoaded } from "../lib/page";
 
 const { createMove, edgeMove } = mathlib;
 
@@ -77,7 +78,7 @@ function solveEOLine(isCross: boolean, scramble: string) {
 	return lines;
 }
 
-$(() => {
+whenLoaded(() => {
 	const tool = (isCross: boolean) =>
 		svelteTool(SolverTool, { usesScramble: true, props: { solve: solveEOLine.bind(null, isCross) } });
 	tools.regTool("eoline", TOOLS_SOLVERS + ">" + TOOLS_EOLINE, tool(false).exec);

@@ -1,4 +1,4 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { GiikerCube } from "./bluetooth.js";
 import { late } from "../lib/late.js";
@@ -80,7 +80,7 @@ execMain(function () {
     }
 
     function parseTurn(data) {
-        var locTime = $.now();
+        var locTime = getNow();
         if (data.byteLength < 1) {
             return;
         }
@@ -161,9 +161,9 @@ execMain(function () {
                     onGyroEvent,
                 );
             result = Promise.all([
-                _chrct_read && _chrct_read.stopNotifications().catch($.noop),
-                _chrct_turn && _chrct_turn.stopNotifications().catch($.noop),
-                _chrct_gyro && _chrct_gyro.stopNotifications().catch($.noop),
+                _chrct_read && _chrct_read.stopNotifications().catch(noop),
+                _chrct_turn && _chrct_turn.stopNotifications().catch(noop),
+                _chrct_gyro && _chrct_gyro.stopNotifications().catch(noop),
             ]);
             _chrct_read = null;
             _chrct_turn = null;

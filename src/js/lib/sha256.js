@@ -1,4 +1,4 @@
-(function () {
+export const sha256 = (function () {
     "use strict";
     var safe_add = function (x, y) {
         var lsw = (x & 0xffff) + (y & 0xffff);
@@ -131,7 +131,7 @@
         return str;
     };
 
-    $.sha256 = function (string) {
+    return function (string) {
         if (/[\x80-\xFF]/.test(string)) {
             string = unescape(encodeURI(string));
         }
@@ -139,7 +139,8 @@
     };
 })();
 
-(function () {
+/** A cipher for one block of 16 bytes, with a key as an array */
+export const aes128 = (function () {
     "use strict";
     var Sbox = [
         99, 124, 119, 123, 242, 107, 111, 197, 48, 1, 103, 43, 254, 215, 171,
@@ -270,7 +271,7 @@
         }
     }
 
-    $.aes128 = function (key) {
+    return function (key) {
         return new AES128(key);
     };
 })();

@@ -5,6 +5,9 @@ import { LZString } from "../lib/lzstring.js";
 import { getProp } from "../ui/settings";
 import { askWhich, pack, unpack } from "./backup";
 import { postForm } from "./request";
+import { getStorage } from "../lib/page";
+import { sha256 } from "../lib/sha256.js";
+import { strHash } from "../lib/utillib.js";
 
 const SIZE = 1000;
 
@@ -35,7 +38,7 @@ async function slice(isNeeded = () => true) {
         }
     }
     const texts = new Map<string, string>();
-    const backup: Record<string, any> = { properties: $.getStorage("properties") };
+    const backup: Record<string, any> = { properties: getStorage("properties") };
     let deadline = Date.now() + 30;
     for (const [key, solves] of Object.entries(sessions)) {
         const count = Math.ceil(solves.length / SIZE);
@@ -44,11 +47,11 @@ async function slice(isNeeded = () => true) {
         backup[key] = [];
         for (let i = 0; i < count; i++) {
             const json = JSON.stringify(solves.slice(i * SIZE, (i + 1) * SIZE));
-            const signature = $.strHash(json);
+            const signature = strHash(json);
             let current = slices[i];
             if (current?.signature != signature) {
                 const text = LZString.compressToEncodedURIComponent(json);
-                slices[i] = current = { signature, name: $.sha256(text), text };
+                slices[i] = current = { signature, name: sha256(text), text };
             }
             texts.set("slice" + current.name, current.text);
             backup[key].push(current.name);

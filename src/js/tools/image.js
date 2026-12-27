@@ -1,4 +1,4 @@
-import { DEBUG, ISCSTIMER, execMain } from "../lib/utillib.js";
+import { DEBUG, ISCSTIMER, execMain, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { poly3d } from "../lib/poly3dlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
@@ -7,6 +7,8 @@ import { sq1 } from "../scramble/scramble_sq1_new.js";
 import { clock } from "../scramble/clock.js";
 import { tools } from "./tools.js";
 import { late } from "../lib/late.js";
+import { SVG, col2std, ctxDrawPolygon, ctxRotate, ctxTransform } from "../lib/drawing.js";
+import { create, whenLoaded } from "../lib/page";
 
 export var image = (function() {
 
@@ -14,9 +16,9 @@ export var image = (function() {
 	var hsq3 = Math.sqrt(3) / 2;
 	var PI = Math.PI;
 
-	var Rotate = $.ctxRotate;
-	var Transform = $.ctxTransform;
-	var drawPolygon = $.ctxDrawPolygon;
+	var Rotate = ctxRotate;
+	var Transform = ctxTransform;
+	var drawPolygon = ctxDrawPolygon;
 
 	var clkImage = (function() {
 		function drawClock(svg, color, trans, time) {
@@ -199,7 +201,7 @@ export var image = (function() {
 		}
 
 		function llImage(sc, sq2sc, img) {
-			var svg = new $.svg();
+			var svg = new SVG();
 			var cols = kernel.getProp('colsq1').match(colre);
 			colors = {
 				'U': cols[0],
@@ -213,7 +215,7 @@ export var image = (function() {
 			svg.height = 2 * sqb * width;
 			drawPosit(svg, sc, colors, sq2sc, true);
 			if (img) {
-				img.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
+				img.src = toUrl(svg);
 			}
 			return svg;
 		}
@@ -639,7 +641,7 @@ export var image = (function() {
 	 */
 	var llImage = (function() {
 		function drawImage(pieces, arrows, img) {
-			var svg = new $.svg();
+			var svg = new SVG();
 			var colors = kernel.getProp('colcube').match(colre);
 			var dim = 3;
 			if (pieces.length == 12) {
@@ -691,7 +693,7 @@ export var image = (function() {
 				], Math.atan2(y2 - y1, x2 - x1)), [width, x1, y1]);
 			}
 			if (img) {
-				img.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
+				img.src = toUrl(svg);
 			}
 			return svg;
 		}
@@ -735,7 +737,7 @@ export var image = (function() {
 			[width * hsq3, 0, 0, width / 2, width, width * 1.5 + gap * 1.5],
 		]
 		function drawImage(pieces, img) {
-			var svg = new $.svg();
+			var svg = new SVG();
 			var colors = kernel.getProp('colcube').match(colre);
 			svg.width = (6 * width + gap * 2) * hsq3;
 			svg.height = (6 * width + gap * 1.5);
@@ -748,7 +750,7 @@ export var image = (function() {
 				], ftrans[~~(i / 9)]);
 			}
 			if (img) {
-				img.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
+				img.src = toUrl(svg);
 			}
 			return svg;
 		}
@@ -775,7 +777,7 @@ export var image = (function() {
 		];
 		function drawFace(face, img) {
 			var colors = kernel.getProp('colfto').match(colre);
-			var svg = new $.svg();
+			var svg = new SVG();
 			svg.width = 180;
 			svg.height = 167;
 			for (var i = 0; i < tris.length; i += 4) {
@@ -786,7 +788,7 @@ export var image = (function() {
 				], [180 / 22.16, 11.08, 7.8]);
 			}
 			if (img) {
-				img.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
+				img.src = toUrl(svg);
 			}
 			return svg;
 		}
@@ -802,7 +804,7 @@ export var image = (function() {
 		var width = 20;
 
 		function drawImage(pieces, img) {
-			var svg = new $.svg();
+			var svg = new SVG();
 			svg.width = 6 * hsq3 * width;
 			svg.height = 6 * hsq3 * width;
 			var colors = kernel.getProp('colpyr').match(colre);
@@ -824,7 +826,7 @@ export var image = (function() {
 				}
 			}
 			if (img) {
-				img.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
+				img.src = toUrl(svg);
 			}
 			return svg;
 		}
@@ -882,7 +884,7 @@ export var image = (function() {
 				posit = posit2;
 			}
 			if (type == 'skb') {
-				colors = $.col2std(kernel.getProp("colskb"), [0, 2, 4, 3, 5, 1])
+				colors = col2std(kernel.getProp("colskb"), [0, 2, 4, 3, 5, 1])
 				var trans = [
 					[hsq3, -hsq3, hsq3 * 2, 0.5, 0.5, -1],
 					[hsq3, 0, 0, -0.5, 1, 2],
@@ -1053,7 +1055,7 @@ export var image = (function() {
 			for (var i = 0; i < subScrs.length; i++) {
 				var x = i % n_width * GRID_WIDTH;
 				var y = ~~(i / n_width) * GRID_HEIGHT;
-				var subSvg = new $.svg();
+				var subSvg = new SVG();
 				renderSVG(subSvg, subScrs[i]);
 				svg.addElem(subSvg.renderGroup(x, y, GRID_WIDTH, GRID_HEIGHT));
 				svg.addText((i + 1).toString(), [x, y], {
@@ -1067,8 +1069,12 @@ export var image = (function() {
 		return recons;
 	}
 
+	function toUrl(svg) {
+		return 'data:image/svg+xml;base64,' + btoa(svg.render());
+	}
+
 	function genImage(scramble, renderTool) {
-		var svg = new $.svg();
+		var svg = new SVG();
 		var recons = renderSVG(svg, scramble);
 		if (recons == -1) { // not available
 			return false;
@@ -1077,25 +1083,21 @@ export var image = (function() {
 			return svg;
 		}
 		var scale = Math.min(1.6 / svg.width, 1.0 / svg.height) * kernel.getProp('imgSize') * 0.6;
-		img.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
-		img.width(svg.width * scale + 'em');
-		img.height(svg.height * scale + 'em');
+		img.src = toUrl(svg);
+		img.style.width = svg.width * scale + 'em';
+		img.style.height = svg.height * scale + 'em';
 
 		if (recons && kernel.getProp('imgRep')) {
 			for (var i = 0; i < recons[1].length; i++) {
 				recons[1][i] = recons[1][i] + '@' + (i + 1) * 1000;
 			}
 			recons[1] = recons[1].join(' ');
-			img.reclk(function(recons) {
-				late.replay.popupReplay.apply(null, recons);
-			}.bind(null, recons));
+			img.onclick = () => late.replay.popupReplay(...recons);
 		} else {
-			img.reclk(function(svg, scale) {
-				var popImg = $('<img style="display:block;">');
-				popImg.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()));
-				popImg.css('object-fit', 'contain');
-				kernel.showDialog([popImg, $.noop, undefined, $.noop], 'share', TOOLS_IMAGE);
-			}.bind(null, svg, scale));
+			img.onclick = () => {
+				var popImg = create('img', { style: 'display:block; object-fit:contain', src: toUrl(svg) });
+				kernel.showDialog([popImg, noop, undefined, noop], 'share', TOOLS_IMAGE);
+			};
 		}
 		return true;
 	}
@@ -1105,14 +1107,14 @@ export var image = (function() {
 			if (!fdiv) {
 				return;
 			}
-			img = img || $('<img style="display:block;">');
-			fdiv.empty().append(img);
+			img = img || create('img', { style: 'display:block' });
+			fdiv.replaceChildren(img);
 			if (!genImage(tools.getCurScramble(), true)) {
-				fdiv.html(IMAGE_UNAVAILABLE);
+				fdiv.innerHTML = IMAGE_UNAVAILABLE;
 			}
 		}
 
-		$(function() {
+		whenLoaded(function() {
 			tools.regTool('image', TOOLS_IMAGE, execFunc);
 		});
 	});

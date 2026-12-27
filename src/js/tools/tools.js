@@ -2,6 +2,7 @@ import { DEBUG, ISCSTIMER, execMain } from "../lib/utillib.js";
 import { extLoader } from "../lib/extloader.js";
 import { kernel } from "../kernel.js";
 import { late } from "../lib/late.js";
+import { create, delayExec, setShown, whenLoaded } from "../lib/page";
 
 export var tools = (function() {
 	var curScramble = ['-', '', 0];
@@ -123,7 +124,7 @@ export var tools = (function() {
 				for (var tool in toolBox) {
 					toolBox[tool]();
 				}
-				fdivs[idx].empty();
+				fdivs[idx].replaceChildren();
 				return;
 			}
 
@@ -149,10 +150,10 @@ export var tools = (function() {
 		var funcData = [];
 
 		for (var i = 0; i < 4; i++) {
-			fdivs[i] = $('<div class="noScrollBar" />');
-			funcSpan[i] = $('<span />');
-			funcMenu[i] = new kernel.TwoLvMenu(funcData, onFuncSelected.bind(null, i), $('<select />'), $('<select />'));
-			divs[i] = $('<div />').css('display', 'inline-block');
+			fdivs[i] = create('div', { className: 'noScrollBar' });
+			funcSpan[i] = create('span');
+			funcMenu[i] = new kernel.TwoLvMenu(funcData, onFuncSelected.bind(null, i), create('select'), create('select'));
+			divs[i] = create('div', { style: 'display: inline-block' });
 		}
 
 		function onFuncSelected(idx, val) {
@@ -182,12 +183,12 @@ export var tools = (function() {
 				} else if (value[0] == 'NTools') {
 					for (var i = 0; i < 4; i++) {
 						if (i < value[1]) {
-							divs[i].show();
-							if (fdivs[i].html() == '') {
+							divs[i].style.display = 'inline-block';
+							if (!fdivs[i].hasChildNodes()) {
 								execFunc(i, signal);
 							}
 						} else {
-							divs[i].hide();
+							divs[i].style.display = 'none';
 							disableFunc(i, signal);
 						}
 					}
@@ -200,10 +201,8 @@ export var tools = (function() {
 					}
 					onFuncSelected();
 				} else if (value[0] == 'toolPos') {
-					$('html').removeClass('toolf toolt');
-					if ('ft'.indexOf(value[1]) != -1) {
-						$('html').addClass('tool' + value[1]);
-					}
+					document.documentElement.classList.toggle('toolf', value[1] == 'f');
+					document.documentElement.classList.toggle('toolt', value[1] == 't');
 				}
 			} else if (signal == 'scramble' || signal == 'scrambleX') {
 				curScramble = value;
@@ -216,7 +215,7 @@ export var tools = (function() {
 					return;
 				}
 				for (var i = 0; i < kernel.getProp('NTools'); i++) {
-					if (isEn && fdivs[i].html() == '') {
+					if (isEn && !fdivs[i].hasChildNodes()) {
 						execFunc(i, signal);
 					}
 				}
@@ -225,34 +224,31 @@ export var tools = (function() {
 
 		function toggleFuncSpan(isShow) {
 			for (var i = 0; i < 4; i++) {
-				if (isShow) {
-					funcSpan[i].show();
-				} else {
-					funcSpan[i].hide();
-				}
+				setShown(funcSpan[i], isShow);
 			}
 		}
 
 		function showFuncSpan(e) {
-			if ($(e.target).is('input,textarea,select,.click')) {
+			if (e.target.matches('input,textarea,select,.click')) {
 				return;
 			}
 			kernel.setProp('toolHide', false);
 		}
 
-		$(function() {
+		whenLoaded(function() {
 			kernel.regListener('tools', 'property', procSignal, /^(?:img(Size|Rep)|image|toolsfunc|NTools|col(?:cube|pyr|skb|sq1|mgm|fto|clk|15p|ico)|toolHide|toolPos)$/);
 			kernel.regListener('tools', 'scramble', procSignal);
 			kernel.regListener('tools', 'scrambleX', procSignal);
 			kernel.regListener('tools', 'button', procSignal, /^tools$/);
 
-			var mainDiv = $('<div id="toolsDiv"/>');
+			var mainDiv = create('div', { id: 'toolsDiv' });
 			for (var i = 0; i < 4; i++) {
-				fdivs[i].click(showFuncSpan);
-				funcSpan[i].append("<br>", TOOLS_SELECTFUNC, funcMenu[i].select1, funcMenu[i].select2);
-				divs[i].append(fdivs[i], funcSpan[i]).appendTo(mainDiv);
+				fdivs[i].onclick = showFuncSpan;
+				funcSpan[i].append(create('br'), TOOLS_SELECTFUNC, funcMenu[i].select1, funcMenu[i].select2);
+				divs[i].append(fdivs[i], funcSpan[i]);
+				mainDiv.append(divs[i]);
 				if (i == 1) {
-					mainDiv.append('<br>');
+					mainDiv.append(create('br'));
 				}
 			}
 
@@ -284,7 +280,7 @@ export var tools = (function() {
 			if (str.length == 2) {
 				var idx1 = -1;
 				for (var i = 0; i < funcData.length; i++) {
-					if (funcData[i][0] == str[0] && $.isArray(funcData[i][1])) {
+					if (funcData[i][0] == str[0] && Array.isArray(funcData[i][1])) {
 						idx1 = i;
 						break;
 					}
@@ -297,7 +293,7 @@ export var tools = (function() {
 			} else {
 				funcData.push([str[0], name]);
 			}
-			$.delayExec('toolreset', function() {
+			delayExec('toolreset', function() {
 				for (var i = 0; i < 4; i++) {
 					funcMenu[i].reset(funcs[i]);
 				}
@@ -320,12 +316,12 @@ export var tools = (function() {
 				if (!fdiv) {
 					return;
 				}
-				fdiv.html('...');
+				fdiv.textContent = '...';
 				extLoader.load().catch(function(err) {
 					DEBUG && console.log('[lazytool] load failed', name, err);
 					for (var i = 0; i < 4; i++) {
 						if (fdivs[i] == fdiv && funcs[i] == name) {
-							fdiv.empty();
+							fdiv.replaceChildren();
 						}
 					}
 				});
@@ -350,33 +346,27 @@ export var tools = (function() {
 		}
 
 		function getSolutionSpan(solution) {
-			var span = $('<span />');
-			for (var i = 0; i < solution.length; i++) {
-				span.append('<span style="display:none;">&nbsp;' + solution[i] + '</span>');
+			var moves = solution.map((move) => create('span', { innerHTML: '&nbsp;' + move }));
+			var span = create('span', {}, ...moves);
+			if (!kernel.getProp('solSpl')) {
+				return span;
 			}
-			if (kernel.getProp('solSpl')) {
-				span.append($('<span class="click" data="n">[+1]</span>').click(procSolutionClick));
-				span.append($('<span class="click" data="a">[' + solution.length + 'f]</span>').click(procSolutionClick));
-			} else {
-				span.children().show();
-			}
-			return span;
-		}
+			var shown = 0;
+			moves.forEach((move) => setShown(move, false));
+			var one = create('span', { className: 'click', textContent: '[+1]', onclick: () => show(shown + 1) });
+			var all = create('span', { className: 'click', textContent: '[' + moves.length + 'f]', onclick: () => show(moves.length) });
+			span.append(one, all);
 
-		function procSolutionClick(e) {
-			var span = $(this);
-			if (span.attr('data') == 'a') {
-				span.prevAll().show();
-				span.prev().hide();
-				span.hide();
-			} else if (span.attr('data') == 'n') {
-				var unshown = span.prevAll(':hidden');
-				unshown.last().show();
-				if (unshown.length == 1) {
-					span.next().hide();
-					span.hide();
+			function show(count) {
+				for (; shown < count; shown++) {
+					setShown(moves[shown], true);
+				}
+				if (shown == moves.length) {
+					one.remove();
+					all.remove();
 				}
 			}
+			return span;
 		}
 		return {
 			regTool: regTool,

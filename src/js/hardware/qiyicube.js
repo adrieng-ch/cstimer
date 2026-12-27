@@ -1,9 +1,10 @@
-import { DEBUGBL, execMain } from "../lib/utillib.js";
+import { DEBUGBL, execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { LZString } from "../lib/lzstring.js";
 import { kernel } from "../kernel.js";
 import { GiikerCube } from "./bluetooth.js";
 import { late } from "../lib/late.js";
+import { aes128 } from "../lib/sha256.js";
 
 execMain(function () {
     var _gatt;
@@ -57,7 +58,7 @@ execMain(function () {
         var encMsg = [];
         decoder =
             decoder ||
-            $.aes128(
+            aes128(
                 JSON.parse(LZString.decompressFromEncodedURIComponent(KEYS[0])),
             );
         for (var i = 0; i < msg.length; i += 16) {
@@ -171,7 +172,7 @@ execMain(function () {
         late.giikerutil.log("[qiyicube] receive enc data", encMsg);
         decoder =
             decoder ||
-            $.aes128(
+            aes128(
                 JSON.parse(LZString.decompressFromEncodedURIComponent(KEYS[0])),
             );
         var msg = [];
@@ -198,7 +199,7 @@ execMain(function () {
     var batteryLevel = 0;
 
     function parseCubeData(msg) {
-        var locTime = $.now();
+        var locTime = getNow();
         if (msg[0] != 0xfe) {
             late.giikerutil.log("[qiyicube] error cube data", msg);
             return;
@@ -304,9 +305,6 @@ execMain(function () {
         }
         lastTs = ts;
     }
-
-    $.parseQYData = parseCubeData; // for debug
-
     function parseFacelet(faceMsg) {
         var ret = [];
         for (var i = 0; i < 54; i++) {
@@ -326,7 +324,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onCubeEvent,
             );
-            result = _chrct_cube.stopNotifications().catch($.noop);
+            result = _chrct_cube.stopNotifications().catch(noop);
             _chrct_cube = null;
         }
         _service = null;

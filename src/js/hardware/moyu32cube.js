@@ -1,4 +1,4 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { LZString } from "../lib/lzstring.js";
 import { kernel } from "../kernel.js";
@@ -284,7 +284,7 @@ execMain(function () {
     }
 
     function initCubeState() {
-        var locTime = $.now();
+        var locTime = getNow();
         late.giikerutil.log("[Moyu32Cube] initialising cube state");
         GiikerCube.callback(latestFacelet, [], [null, locTime], deviceName);
         prevCubie.fromFacelet(latestFacelet);
@@ -300,7 +300,7 @@ execMain(function () {
     }
 
     function parseData(value) {
-        var locTime = $.now();
+        var locTime = getNow();
         value = decode(value);
         for (var i = 0; i < value.length; i++) {
             value[i] = (value[i] + 256).toString(2).slice(1);
@@ -442,7 +442,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onStateChanged,
             );
-            result = _chrct_read.stopNotifications().catch($.noop);
+            result = _chrct_read.stopNotifications().catch(noop);
             _chrct_read = null;
         }
         _chrct_write = null;

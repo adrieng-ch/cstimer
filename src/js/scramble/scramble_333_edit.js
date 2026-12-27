@@ -1436,8 +1436,8 @@ export var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) 
 		if (this.iniG) {
 			return;
 		}
-		this.iniG = $.isArray(this.iniGens) ? new grouplib.SchreierSims(this.iniGens) : pat3x3.genPatternGroup(this.iniGens);
-		this.endG = $.isArray(this.endGens) ? new grouplib.SchreierSims(this.endGens) : pat3x3.genPatternGroup(this.endGens);
+		this.iniG = Array.isArray(this.iniGens) ? new grouplib.SchreierSims(this.iniGens) : pat3x3.genPatternGroup(this.iniGens);
+		this.endG = Array.isArray(this.endGens) ? new grouplib.SchreierSims(this.endGens) : pat3x3.genPatternGroup(this.endGens);
 		var genAUF = mathlib.CubieCube.moveCube[0].toPerm();
 		this.endG.extend([genAUF]);
 		this.iniG.extend([genAUF]);
@@ -1497,7 +1497,7 @@ export var scramble_333 = (function (getNPerm, setNPerm, getNParity, rn, rndEl) 
 		var target = "DDDDDDDDDLLLLLLLLLFFFFFFFFFUUUUUUUUURRRRRRRRRBBBBBBBBB";
 		if (this.imgInfo) {
 			target = this.imgInfo[1];
-		} else if (!$.isArray(this.endGens)) {
+		} else if (!Array.isArray(this.endGens)) {
 			target = this.endGens;
 		}
 		for (var i = 0; i < llIdx.length; i++) {

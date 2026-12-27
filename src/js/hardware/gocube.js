@@ -1,7 +1,8 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { GiikerCube } from "./bluetooth.js";
 import { late } from "../lib/late.js";
+import { delayExec } from "../lib/page";
 
 execMain(function () {
     var _gatt;
@@ -76,7 +77,7 @@ execMain(function () {
     var prevMoves = [];
 
     function parseData(value) {
-        var locTime = $.now();
+        var locTime = getNow();
         if (value.byteLength < 4) {
             return;
         }
@@ -161,7 +162,7 @@ execMain(function () {
         }
         _write.writeValue(new Uint8Array([WRITE_BATTERY]).buffer);
         return new Promise(function (resolve) {
-            $.delayExec(
+            delayExec(
                 "getBatteryLevel",
                 function () {
                     resolve([_batteryLevel, _deviceName]);
@@ -178,7 +179,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onStateChanged,
             );
-            result = _read.stopNotifications().catch($.noop);
+            result = _read.stopNotifications().catch(noop);
             _read = null;
         }
         _write = null;

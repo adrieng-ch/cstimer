@@ -1,4 +1,4 @@
-import { DEBUG } from "../lib/utillib.js";
+import { DEBUG, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { puzzleFactory } from "../lib/puzzlefactory.js";
@@ -14,12 +14,13 @@ import { pushSignal, regListener } from "../ui/signals";
 import { lcd } from "./lcd.svelte";
 import { checkUseIns, inspectionPenalty, state, Status } from "./state";
 import { setStatus, updateMulPhase } from "./status";
+import { contentWidth, create, setShown, whenLoaded } from "../lib/page";
 
 let enable = false;
 let enableVRC = false;
 let waitReadyTid: ReturnType<typeof setTimeout> | undefined;
 let moveReadyTid: ReturnType<typeof setTimeout> | undefined;
-const div = $("<div />").hide();
+const div = create("div", { style: "display: none" });
 let currentFacelet = mathlib.SOLVED_FACELET;
 // Per phase the moves with the times of the cube and of this device, from the last phase
 let rawMoves: [string, number, number][][] = [];
@@ -43,11 +44,11 @@ const giikerVRC = (() => {
             puzzle: size >= 2 ? "cube" + size : "cube3",
             style: getProp("giiVRC"),
         };
-        puzzleFactory.init(options, $.noop, div, (ret: any, isInit: boolean) => {
+        puzzleFactory.init(options, noop, div, (ret: any, isInit: boolean) => {
             puzzleObj = ret;
             if (isInit && !puzzleObj) {
-                div.css("height", "");
-                div.html("--:--");
+                div.style.height = "";
+                div.textContent = "--:--";
             }
             if (!temp || isInit) {
                 lcd.fixDisplay(false, true);
@@ -71,7 +72,7 @@ const giikerVRC = (() => {
     }
 
     function setSize(value: number) {
-        div.css("height", value * $("#logo").width() / 9 + "px");
+        div.style.height = (value * contentWidth(document.getElementById("logo")!)) / 9 + "px";
         puzzleObj?.resize();
     }
 
@@ -193,7 +194,7 @@ function clearReadyTid() {
 
 /** lastTs: the time of the cube, and when the move arrived here */
 function giikerCallback(facelet: string, prevMoves: string[], lastTs: number[], puzzle?: string) {
-    const locTime: number = lastTs[1] || $.now();
+    const locTime: number = lastTs[1] || getNow();
     const prevFacelet = currentFacelet;
     currentFacelet = facelet;
     curPuzzle = puzzle || "333";
@@ -324,14 +325,14 @@ function markScrambled(now: number) {
 
 function setVRC(enable: boolean) {
     enableVRC = enable;
-    div.toggle(enable);
+    setShown(div, enable);
     if (enable) {
         giikerVRC.resetVRC(true, true, curPuzzle);
     }
 }
 
-$(() => {
-    div.appendTo("#container");
+whenLoaded(() => {
+    document.getElementById("container")!.append(div);
     regListener("giikerVRC", "property", () => {
         if (enableVRC) {
             giikerVRC.resetVRC(true, true, curPuzzle);
@@ -342,7 +343,7 @@ $(() => {
         if (enableVRC && state.status == Status.idle && getProp("giiMode") == "at" && GiikerCube.isConnected()) {
             clearReadyTid();
             waitReadyTid = setTimeout(() => {
-                markScrambled($.now());
+                markScrambled(getNow());
             }, 500);
         }
     });
@@ -350,7 +351,7 @@ $(() => {
 
 function startConnect() {
     giikerutil.setCallback(giikerCallback);
-    kernel.showDialog([$("<div>" + BT_CONNECT_MSG.split("|")[0] + "</div>").append(timer.getBTDiv()), () => {
+    kernel.showDialog([create("div", {}, create("span", { innerHTML: BT_CONNECT_MSG.split("|")[0] }), timer.getBTDiv()), () => {
         giikerutil.init().catch((error: unknown) => {
             giikerutil.log("[giiker] init failed", error);
             alert(error);
@@ -381,7 +382,7 @@ timer.giiker = {
                 sendSolve();
             }
         } else if (keyCode == 32 && state.status == Status.idle && getProp("giiSK") && canStart(currentFacelet)) {
-            markScrambled($.now());
+            markScrambled(getNow());
         }
     },
     onkeyup(keyCode) {

@@ -5,6 +5,7 @@ import { getProp, setProp } from "../ui/settings";
 import { headers, phaseTimes, pretty, prettyFull } from "./report";
 import { countPhases, getMean, getMetrics, getSource, prettyOf, session, solveAt } from "./solves";
 import { TimeStat } from "./timestat.js";
+import { askText, contentHeight } from "../lib/page";
 
 const PAGE = 50;
 
@@ -173,7 +174,7 @@ export function updateRowsFrom(index: number) {
 
 /** * and ? stand for any text and any character. */
 export function askPattern() {
-    const input: string | null = globalThis.$.prompt(STATS_FILTERPAT + ": (23*, 15.1*, comments, scrambles, date)");
+    const input: string | null = askText(STATS_FILTERPAT + ": (23*, 15.1*, comments, scrambles, date)");
     if (input == null || input == patternText) {
         return;
     }
@@ -279,13 +280,13 @@ export function updateSummary() {
 /** The list takes the height that is left. */
 export function resize() {
     flushSync();
-    const [scroller, summary, totals, titles, options] = [view.scroller, view.summaryBox, view.totalsRow, view.titleRow, view.options].map(
-        (element) => globalThis.$(element),
-    );
-    if (globalThis.$("html").hasClass("m")) {
-        scroller.height(Math.max(summary.height(), totals.height() + titles.height() * 2));
-    } else if (view.scroller!.offsetParent) {
-        const above = (view.hideOptions ? 0 : options.outerHeight()) + summary.outerHeight();
-        scroller.outerHeight(~~(globalThis.$("#stats").height() - above - 5));
+    const scroller = view.scroller!;
+    if (document.documentElement.classList.contains("m")) {
+        const rows = contentHeight(view.totalsRow!) + contentHeight(view.titleRow!) * 2;
+        scroller.style.height = Math.max(contentHeight(view.summaryBox!), rows) + "px";
+    } else if (scroller.offsetParent) {
+        const above = (view.hideOptions ? 0 : view.options!.offsetHeight) + view.summaryBox!.offsetHeight;
+        const room = Math.trunc(contentHeight(document.getElementById("stats")!) - above - 5);
+        scroller.style.height = Math.max(room - scroller.offsetHeight + contentHeight(scroller), 0) + "px";
     }
 }

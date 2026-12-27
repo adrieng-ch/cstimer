@@ -3,6 +3,7 @@ import { mathlib } from "../lib/mathlib.js";
 import SolverTool from "./SolverTool.svelte";
 import { svelteTool } from "./svelte-tool.svelte";
 import { tools } from "./tools.js";
+import { whenLoaded } from "../lib/page";
 
 const CubieCube = mathlib.CubieCube;
 
@@ -109,7 +110,7 @@ function solveRoux1(scramble: string) {
 	return lines;
 }
 
-$(() => {
+whenLoaded(() => {
 	const tool = svelteTool(SolverTool, { usesScramble: true, props: { solve: solveRoux1 } });
 	tools.regTool("roux1", TOOLS_SOLVERS + ">" + TOOLS_ROUX1, tool.exec);
 });

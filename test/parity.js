@@ -3,10 +3,13 @@
 //   bun test/parity.js <site dir> <reference dir>   records both and shows the differences
 // A third argument is a pattern for the names of the scenarios to run.
 import { chromium } from "playwright-core";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { onlineJobs } from "./parity-online.js";
+import { panelJobs } from "./parity-panels.js";
 import { statsJobs } from "./parity-stats.js";
 import { look, timerJobs } from "./parity-timer.js";
+
+const jquery = readFileSync(new URL("jquery.min.js", import.meta.url), "utf8");
 
 const TOOLS = [
     "image", "stats", "cross", "distribution", "trend", "hugestats", "dlyheat", "dlystat",
@@ -85,12 +88,12 @@ const USES = [
 
 // The settings panel as the user sees it, and what is stored
 const settingsState = () => {
-    const controls = $(".opttable").find("input,select").filter((_, e) => e.style.display != "none");
+    const controls = jq(".opttable").find("input,select").filter((_, e) => e.style.display != "none");
     return [
-        $(".dialog").prop("className") + " " + $(".dialog").is(":visible") + " " + document.activeElement.tagName,
-        $(".dialog .options .tab.enable").text() + " " + Math.round($(".dialog .tabValue > div").scrollTop()),
+        jq(".dialog").prop("className") + " " + jq(".dialog").is(":visible") + " " + document.activeElement.tagName,
+        jq(".dialog .options .tab.enable").text() + " " + Math.round(jq(".dialog .tabValue > div").scrollTop()),
         ...controls.map((_, e) => `${e.name} ${e.type} ${e.type == "checkbox" ? e.checked : e.value}`).get(),
-        ...$(".opttable tr").map((_, e) => e.innerText.replace(/\s+/g, " ").trim()).get(),
+        ...jq(".opttable tr").map((_, e) => e.innerText.replace(/\s+/g, " ").trim()).get(),
         localStorage.properties,
     ].join("\n");
 };
@@ -130,6 +133,7 @@ const clean = (html) =>
 
 async function record(browser, dir) {
     const server = await serve(dir);
+    const usesJquery = /jquery/.test(readFileSync(dir + "/index.html", "utf8"));
     const result = {};
     const only = process.argv[4] && new RegExp(process.argv[4]);
     async function open(name, props, use, { stored = solves, viewport, init, path = "", local, prepare } = {}) {
@@ -166,6 +170,12 @@ async function record(browser, dir) {
                 [props, stored, local],
             );
             await context.addInitScript(fixate);
+            if (!usesJquery) {
+                // jQuery takes two random numbers when it loads
+                await context.addInitScript(() => void (Math.random(), Math.random()));
+            }
+            // For the scenarios alone, so that one also runs on a page without jQuery
+            await context.addInitScript({ content: `addEventListener("DOMContentLoaded", () => { ${jquery}\nwindow.jq = jQuery.noConflict(true); });` });
             if (init) {
                 await context.addInitScript(...init);
             }
@@ -196,9 +206,9 @@ async function record(browser, dir) {
             open("dialogs", {}, async (page) => {
                 const all = [];
                 for (const button of [".c2", ".c3", ".c5", "#logo"]) {
-                    await page.evaluate((b) => $("#leftbar " + b).click(), button);
+                    await page.evaluate((b) => jq("#leftbar " + b).click(), button);
                     await page.waitForTimeout(700);
-                    all.push(clean(await page.evaluate(() => $(".dialog").prop("outerHTML") + document.title)));
+                    all.push(clean(await page.evaluate(() => jq(".dialog").prop("outerHTML") + document.title)));
                     await page.keyboard.press("Escape");
                     await page.waitForTimeout(400);
                 }
@@ -206,7 +216,7 @@ async function record(browser, dir) {
             }),
         () =>
             open("every setting", {}, async (page) => {
-                await page.evaluate(() => $("#leftbar .c1").click());
+                await page.evaluate(() => jq("#leftbar .c1").click());
                 await page.waitForTimeout(500);
                 const seen = await page.evaluate(async () => {
                     const all = () => [...document.querySelectorAll(".opttable input, .opttable select")].filter((e) => e.style.display != "none");
@@ -227,21 +237,21 @@ async function record(browser, dir) {
                     }
                     return seen;
                 });
-                return [...seen, await page.evaluate(settingsState), await page.evaluate(() => $("style").last().text() + $("html").prop("className"))];
+                return [...seen, await page.evaluate(settingsState), await page.evaluate(() => jq("style").last().text() + jq("html").prop("className"))];
             }),
         () =>
             open("settings panel", { phases: 3, NTools: 2, scrType: "222so", sr_scrSize: true }, async (page) => {
                 const seen = [];
                 const look = async (what) => seen.push(what, await page.evaluate(settingsState));
                 const click = async (selector) => {
-                    const found = await page.evaluate((s) => ($(s)[0]?.click(), $(s).length), selector);
+                    const found = await page.evaluate((s) => (jq(s)[0]?.click(), jq(s).length), selector);
                     await page.waitForTimeout(400);
                     await look(`click ${selector}: ${found}`);
                 };
                 const change = async (selector, value) => {
                     await page.evaluate(([s, v]) => {
-                        $(s)[0].value = v;
-                        $(s)[0].dispatchEvent(new Event("change", { bubbles: true }));
+                        jq(s)[0].value = v;
+                        jq(s)[0].dispatchEvent(new Event("change", { bubbles: true }));
                     }, [selector, value]);
                     await page.waitForTimeout(200);
                     await look(`${selector} = ${value}`);
@@ -252,7 +262,7 @@ async function record(browser, dir) {
                 await click("#leftbar .c1");
                 seen.push(Bun.hash(await page.locator(".dialog").screenshot()) + "");
                 for (let i = 0; i < 8; i++) await click(`.dialog .options .tab:eq(${i})`);
-                await page.evaluate(() => $(".dialog .tabValue > div").scrollTop(700));
+                await page.evaluate(() => jq(".dialog .tabValue > div").scrollTop(700));
                 await page.waitForTimeout(200);
                 await look("scrolled");
                 seen.push(Bun.hash(await page.locator(".dialog").screenshot()) + "");
@@ -261,7 +271,7 @@ async function record(browser, dir) {
                 await click(".opthelp:eq(3)");
                 await click("#gray");
                 // the old build goes back to where it was or to the top, depending on timing, so choose one
-                await page.evaluate(() => $("#leftbar .c1").click());
+                await page.evaluate(() => jq("#leftbar .c1").click());
                 await page.waitForTimeout(400);
                 await click(".dialog .options .tab:eq(0)");
                 const phases = "input[name=phases]";
@@ -288,7 +298,7 @@ async function record(browser, dir) {
             open("hidden settings", {}, async (page) => {
                 await page.goto(page.url() + "?debug=1");
                 await page.waitForTimeout(2500);
-                await page.evaluate(() => $("#leftbar .c1").click());
+                await page.evaluate(() => jq("#leftbar .c1").click());
                 await page.waitForTimeout(500);
                 return page.evaluate(settingsState);
             }),
@@ -297,21 +307,21 @@ async function record(browser, dir) {
                 const seen = [];
                 const look = async () => {
                     await page.waitForTimeout(400);
-                    seen.push(await page.evaluate(() => [$(".dialog").prop("className"), $(".dialog").is(":visible"), $("#gray").is(":visible"), $(".dialog .value").prop("className"), $(".dialog").text(), $(".buttonOK").map((_, e) => e.value).get().join(), document.activeElement.tagName, $("#stats").text().slice(0, 300)].join("\n")));
+                    seen.push(await page.evaluate(() => [jq(".dialog").prop("className"), jq(".dialog").is(":visible"), jq("#gray").is(":visible"), jq(".dialog .value").prop("className"), jq(".dialog").text(), jq(".buttonOK").map((_, e) => e.value).get().join(), document.activeElement.tagName, jq("#stats").text().slice(0, 300)].join("\n")));
                 };
-                const time = () => page.evaluate(() => $("#stats .times").eq(3).click());
+                const time = () => page.evaluate(() => jq("#stats .times").eq(3).click());
                 await time();
                 await look();
                 seen.push(Bun.hash(await page.locator(".dialog").screenshot()) + "");
                 await page.keyboard.press("Escape");
                 await look();
-                await page.evaluate(() => $(".buttonOK")[0].click());
+                await page.evaluate(() => jq(".buttonOK")[0].click());
                 await look();
                 // open again while it is still closing
                 await time();
-                await page.evaluate(() => ($("#gray")[0].click(), $("#leftbar .c5").click()));
+                await page.evaluate(() => (jq("#gray")[0].click(), jq("#leftbar .c5").click()));
                 await look();
-                await page.evaluate(() => $("#gray")[0].click());
+                await page.evaluate(() => jq("#gray")[0].click());
                 await look();
                 return seen;
             }),
@@ -332,19 +342,19 @@ async function record(browser, dir) {
                 await page.keyboard.press("Space");
                 await page.waitForTimeout(700);
                 // times vary, so only the number of solves counts
-                return [/\d/.test(running), await page.evaluate(() => $("#stats").text().match(/\d+\/\d+/)?.[0])];
+                return [/\d/.test(running), await page.evaluate(() => jq("#stats").text().match(/\d+\/\d+/)?.[0])];
             }),
         () =>
             open("tools follow a new time", { tools: true, input: "i", NTools: 2, toolsfunc: '["stats","distribution"]' }, async (page) => {
                 await page.locator("#inputTimer").fill("7.77");
                 await page.keyboard.press("Enter");
                 await page.waitForTimeout(500);
-                const tools = clean(await page.evaluate(() => $("#toolsDiv").prop("outerHTML")));
+                const tools = clean(await page.evaluate(() => jq("#toolsDiv").prop("outerHTML")));
                 const dialogs = [];
                 for (const which of ["bs", "tt"]) {
-                    await page.evaluate((w) => $(`#toolsDiv .click[data="${w}"]`).click(), which);
+                    await page.evaluate((w) => jq(`#toolsDiv .click[data="${w}"]`).click(), which);
                     await page.waitForTimeout(500);
-                    dialogs.push((await page.evaluate(() => $(".dialog").prop("className") + $(".dialog textarea").val())));
+                    dialogs.push((await page.evaluate(() => jq(".dialog").prop("className") + jq(".dialog textarea").val())));
                     await page.keyboard.press("Escape");
                     await page.waitForTimeout(400);
                 }
@@ -354,7 +364,7 @@ async function record(browser, dir) {
             open("scramble seed", { tools: true, NTools: 1, toolsfunc: '["syncseed"]' }, async (page) => {
                 page.removeAllListeners("dialog");
                 page.on("dialog", (d) => d.accept("abc123"));
-                const state = () => page.evaluate(() => $("#scrambleTxt").text() + $("#toolsDiv > div > div").first().text().trim());
+                const state = () => page.evaluate(() => jq("#scrambleTxt").text() + jq("#toolsDiv > div > div").first().text().trim());
                 const button = (i) => page.locator("#toolsDiv input[type=button]").nth(i).click();
                 await button(0);
                 await page.waitForTimeout(1500);
@@ -362,7 +372,7 @@ async function record(browser, dir) {
                 await button(1);
                 await page.waitForTimeout(1500);
                 const timed = await state();
-                await page.evaluate(() => $("#toolsDiv > div > div").first().find(".click").last().click());
+                await page.evaluate(() => jq("#toolsDiv > div > div").first().find(".click").last().click());
                 await page.waitForTimeout(500);
                 return [typed, timed, (await state()).includes("N/A")];
             }),
@@ -391,9 +401,9 @@ async function record(browser, dir) {
                     // what is visible, as the markup may differ
                     const look = () =>
                         page.evaluate(() => {
-                            const tool = $("#toolsDiv > div > div").first();
-                            const dialog = $(".dialog:visible");
-                            const values = (from) => from.find("input,select").map((_, e) => (e.type == "checkbox" ? e.checked : $(e).val())).get();
+                            const tool = jq("#toolsDiv > div > div").first();
+                            const dialog = jq(".dialog:visible");
+                            const values = (from) => from.find("input,select").map((_, e) => (e.type == "checkbox" ? e.checked : jq(e).val())).get();
                             const pictures = tool.find("canvas").map((_, c) => c.toDataURL()).get().concat(tool.find("img").map((_, e) => e.src).get());
                             const text = (from) => (from[0]?.innerText || "").replace(/[\s\xa0]+/g, " ").trim();
                             const { beepEn, beepAt, scrType } = JSON.parse(localStorage.properties);
@@ -402,7 +412,7 @@ async function record(browser, dir) {
                     const seen = [await look()];
                     for (const step of steps) {
                         const found = await page.evaluate(([selector, value]) => {
-                            const element = $("#toolsDiv > div > div").first().find(selector).first();
+                            const element = jq("#toolsDiv > div > div").first().find(selector).first();
                             if (value === undefined) {
                                 element[0]?.click(); // not jQuery, which runs the handlers of a checkbox too early
                             } else {
@@ -417,13 +427,16 @@ async function record(browser, dir) {
                     // the tool has to come back as it was
                     for (const other of ["cfm", tool]) {
                         await page.evaluate((name) => {
-                            const [first, second] = $("#toolsDiv > div:first > span select").get();
+                            const [first, second] = jq("#toolsDiv > div:first > span select").get();
                             for (const option of [...first.options].keys()) {
                                 first.selectedIndex = option;
-                                $(first).change();
+                                first.dispatchEvent(new Event("change", { bubbles: true }));
                                 const values = [...second.options].map((o) => o.value);
                                 if (first.value == name) return;
-                                if (values.includes(name)) return $(second).val(name).change();
+                                if (values.includes(name)) {
+                                    second.value = name;
+                                    return second.dispatchEvent(new Event("change", { bubbles: true }));
+                                }
                             }
                         }, other);
                         await page.waitForTimeout(500);
@@ -434,7 +447,7 @@ async function record(browser, dir) {
             ),
         ),
     );
-    jobs.push(...timerJobs(open), ...statsJobs(open), ...onlineJobs(open));
+    jobs.push(...timerJobs(open), ...statsJobs(open), ...onlineJobs(open), ...panelJobs(open));
     for (let i = 0; i < TOOLS.length; i += 4) {
         const four = TOOLS.slice(i, i + 4);
         jobs.push(() =>
@@ -443,11 +456,11 @@ async function record(browser, dir) {
                 const tools = () =>
                     page.evaluate(() => {
                         const canvases = [...document.querySelectorAll("#toolsDiv canvas")].map((c) => c.toDataURL());
-                        return $("#toolsDiv").prop("outerHTML") + canvases.join("\n");
+                        return jq("#toolsDiv").prop("outerHTML") + canvases.join("\n");
                     });
                 const before = clean(await tools());
                 // let the solvers solve
-                await page.evaluate(() => $("#toolsDiv > div > div").each((_, div) => $(div).find(".click").first().click()));
+                await page.evaluate(() => jq("#toolsDiv > div > div").each((_, div) => jq(div).find(".click").first().click()));
                 await page.waitForTimeout(3000);
                 return [before, clean(await tools())];
             }),

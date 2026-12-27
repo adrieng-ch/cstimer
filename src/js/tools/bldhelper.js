@@ -5,6 +5,7 @@ import { kernel } from "../kernel.js";
 import { scrMgr } from "../scramble/scramble.js";
 import { scramble_333 } from "../scramble/scramble_333_edit.js";
 import { tools } from "./tools.js";
+import { create, whenLoaded } from "../lib/page";
 
 export var bldhelper = execMain(function() {
 
@@ -549,16 +550,16 @@ export var bldhelper = execMain(function() {
 	};
 
 	function procBLDSetEvent(e) {
-		var obj = $(e.target);
-		var key = obj.attr('id')
+		var obj = e.target;
+		var key = obj.id;
 		if (!key) {
 			return;
 		}
 		if (/^[ce]buff[01]$/.exec(key)) {
-			bldSets[key.slice(0, 5)][~~key[5]] = ~~obj.val();
+			bldSets[key.slice(0, 5)][~~key[5]] = ~~obj.value;
 			calcResult();
 		} else if (key.endsWith('LR')) {
-			var m = /^(\d{1,2})-(\d{1,2})$/.exec(obj.val()) || /^((\d{1,2}))$/.exec(obj.val());
+			var m = /^(\d{1,2})-(\d{1,2})$/.exec(obj.value) || /^((\d{1,2}))$/.exec(obj.value);
 			if (!m) {
 				return;
 			}
@@ -566,11 +567,11 @@ export var bldhelper = execMain(function() {
 			var v2 = ~~m[2];
 			bldSets[key] = [Math.min(v1, v2), Math.max(v1, v2)];
 		} else if (key == 'ceparity') {
-			bldSets[key] = ~~obj.val();
+			bldSets[key] = ~~obj.value;
 		} else if (key == 'ceori') {
-			bldSets[key] = obj[0].checked;
+			bldSets[key] = obj.checked;
 		} else if (key.endsWith('fix')){
-			var fixs = obj.val().toUpperCase().split(' ');
+			var fixs = obj.value.toUpperCase().split(' ');
 			var fixMap = {};
 			var fixRe = key == 'cfix' ? (/^(UFR|UFL|UBL|UBR|DFR|DFL|DBL|DBR)(\+?)$/) : (/^(UR|UF|UL|UB|DR|DF|DL|DB|FR|FL|BL|BR)(\+?)$/);
 			for (var i = 0; i < fixs.length; i++) {
@@ -606,7 +607,7 @@ export var bldhelper = execMain(function() {
 				bldSets[k] = updates[k];
 			}
 		} else if (key == 'bldsEdge' || key == 'bldsCorn') {
-			var val = ~~obj.val();
+			var val = ~~obj.value;
 			var pre = key == 'bldsEdge' ? 'e' : 'c';
 			bldSets[pre + 'fix'] = "";
 			bldSets[pre + 'scycLR'] = pre == 'e' ? [0, 5] : [0, 3];
@@ -620,7 +621,7 @@ export var bldhelper = execMain(function() {
 				bldSets[pre + 'ncodeLR'] = pre == 'e' ? [0, 16] : [0, 10];
 			}
 		} else if (key == 'scheme') {
-			var val = obj.val();
+			var val = obj.value;
 			if (val == 'speffz') {
 				bldSets['scheme'] = Speffz;
 			} else if (val == 'chichu') {
@@ -640,7 +641,7 @@ export var bldhelper = execMain(function() {
 			}
 			calcResult();
 		} else if (key == 'order') {
-			var val = obj.val();
+			var val = obj.value;
 			if (val == 'default') {
 				bldSets['order'] = OrdUDE;
 			} else if (val == 'custom' || val == 'customed') {
@@ -690,126 +691,103 @@ export var bldhelper = execMain(function() {
 			kernel.setProp('scrType', 'nocache_333bldspec');
 		}
 		kernel.setProp('bldSets', JSON.stringify(bldSets));
-		genBLDSetTable(bldSets, setDiv);
+		updateTable();
 	}
-
-	var schSel;
-	var ordSel;
-	var cPreSel;
-	var cbufSel;
-	var cbufFlt;
-	var cFixTxt;
-	var cErrTxt;
-	var cNScTxt;
-	var cNCoTxt;
-	var ePreSel;
-	var ebufSel;
-	var ebufFlt;
-	var eFixTxt;
-	var eErrTxt;
-	var eNScTxt;
-	var eNCoTxt;
-	var parityFlt;
-	var oriFlt;
 
 	function key2Range(bldSets, key) {
 		return bldSets[key][0] + '-' + bldSets[key][1];
 	};
 
-	function genBLDSetTable(bldSets, setDiv) {
-		setDiv.empty();
+	function field(id) {
+		return setDiv.querySelector('#' + id);
+	}
+
+	function updateTable() {
 		updateBufSelect();
-		cFixTxt.val(bldSets['cfix']);
-		cErrTxt.val(key2Range(bldSets, 'cnerrLR'));
-		cNScTxt.val(key2Range(bldSets, 'cscycLR'));
-		cNCoTxt.val(key2Range(bldSets, 'cncodeLR'));
-		eFixTxt.val(bldSets['efix']);
-		eErrTxt.val(key2Range(bldSets, 'enerrLR'));
-		eNScTxt.val(key2Range(bldSets, 'escycLR'));
-		eNCoTxt.val(key2Range(bldSets, 'encodeLR'));
-		cPreSel.val(0);
-		ePreSel.val(0);
-		cbufSel.val(bldSets['cbuff'][0]);
-		ebufSel.val(bldSets['ebuff'][0]);
-		cbufFlt.val(bldSets['cbuff'][1]);
-		ebufFlt.val(bldSets['ebuff'][1]);
-		parityFlt.val(bldSets['ceparity']);
-		oriFlt[0].checked = bldSets['ceori'];
-		var ret = genBLDRndState(bldSets);
-		setDiv.append($('<tr>').append($('<th>Coder</th>'), $('<td colspan=2>').append(schSel, ordSel)));
-		setDiv.append($('<tr>').append($('<td colspan=3 style="width:0;">').append(codeDiv)));
-		setDiv.append($('<tr>').append($('<td colspan=3 style="height:0.2em;border:none;">')));
-		setDiv.append($('<tr>').append('<th colspan=3>' + TOOLS_BLDHELPER_SCR + '|<span class="click" id="bldsClr">clr</span>|<span class="click" id="bldsEg">eg.</span></th>'));
-		setDiv.append($('<tr>').append($('<td>').append(parityFlt), $('<td>').append(cPreSel), $('<td>').append(ePreSel)));
-		setDiv.append($('<tr>').append('<td>buffer</td>', $('<td>').append(cbufSel, cbufFlt), $('<td>').append(ebufSel, ebufFlt)));
-		setDiv.append($('<tr>').append('<td>fixed</td>', $('<td>').append(cFixTxt), $('<td>').append(eFixTxt)));
-		setDiv.append($('<tr>').append('<td>flip</td>', $('<td>').append(cErrTxt), $('<td>').append(eErrTxt)));
-		setDiv.append($('<tr>').append('<td>ex-cyc</td>', $('<td>').append(cNScTxt), $('<td>').append(eNScTxt)));
-		setDiv.append($('<tr>').append('<td>#codes</td>', $('<td>').append(cNCoTxt), $('<td>').append(eNCoTxt)));
-		var prob = ret[0] / 43252003274489856000;
-		setDiv.append($('<tr>').append('<td>probs</td>', $('<td colspan=2>').append(
-			(ret[0] == 0 ? 0 : prob < 1e-3 ? prob.toExponential(3) : Math.round(prob * 1000000) / 10000 + '%') +
-			(prob < 1e-8 ? ('<br>N=' + (ret[0] > 1e8 ? ret[0].toExponential(3) : ret[0])) : '')
-		)));
-		setDiv.append($('<tr>').append(
-			$('<td>').append($('<label>').append(oriFlt, 'ori')),
-			'<td colspan=2><span id="scr">' + SCRGEN_GEN + '</span></td>'
-		));
-		if (kernel.getProp('scrType') != 'nocache_333bldspec') {
-			setDiv.find('#scr').addClass('click');
+		for (var key of ['cfix', 'efix', 'ceparity']) {
+			field(key).value = bldSets[key];
 		}
-		setDiv.find('input,select').css({'padding':0}).rechg(procBLDSetEvent);
-		setDiv.find('span.click').reclk(procBLDSetEvent);
-		setDiv.find('td,th').css({'padding':0});
+		for (var key of ['cnerrLR', 'cscycLR', 'cncodeLR', 'enerrLR', 'escycLR', 'encodeLR']) {
+			field(key).value = key2Range(bldSets, key);
+		}
+		for (var key of ['cbuff', 'ebuff']) {
+			field(key + 0).value = bldSets[key][0];
+			field(key + 1).value = bldSets[key][1];
+		}
+		field('bldsCorn').value = field('bldsEdge').value = 0;
+		field('ceori').checked = bldSets['ceori'];
+		var ret = genBLDRndState(bldSets);
+		var prob = ret[0] / 43252003274489856000;
+		setDiv.querySelector('.probs').innerHTML =
+			(ret[0] == 0 ? 0 : prob < 1e-3 ? prob.toExponential(3) : Math.round(prob * 1000000) / 10000 + '%') +
+			(prob < 1e-8 ? ('<br>N=' + (ret[0] > 1e8 ? ret[0].toExponential(3) : ret[0])) : '');
+		field('scr').classList.toggle('click', kernel.getProp('scrType') != 'nocache_333bldspec');
 		updateSchemeSelect();
-		return setDiv;
 	}
 
 	function updateSchemeSelect() {
 		var scheme = bldSets['scheme'];
-		if (scheme == Speffz) {
-			schSel.val('speffz');
-		} else if (scheme == ChiChu) {
-			schSel.val('chichu');
-		} else {
-			schSel.val('customed');
-		}
-		var order = bldSets['order'];
-		if (order == OrdUDE) {
-			ordSel.val('default');
-		} else {
-			ordSel.val('customed');
-		}
+		field('scheme').value = scheme == Speffz ? 'speffz' : scheme == ChiChu ? 'chichu' : 'customed';
+		field('order').value = bldSets['order'] == OrdUDE ? 'default' : 'customed';
+	}
+
+	/** The stickers a buffer can be, with their letters: `count` pieces of `size` letters from `start` */
+	function bufferOptions(start, count, size) {
+		return Array.from({ length: 24 }, function(_, i) {
+			var ori = ~~(i / count);
+			var at = start + i % count * (size + 1);
+			var name = pieces.slice(at, at + size);
+			var letter = bldSets['scheme'].charAt(at + ori);
+			return create('option', { value: i, textContent: name.slice(ori) + name.slice(0, ori) + ' [' + letter + ']' });
+		});
 	}
 
 	function updateBufSelect() {
-		cbufSel.empty();
-		ebufSel.empty();
-		var scheme = bldSets['scheme'];
-		for (var i = 0; i < 24; i++) {
-			var ori = ~~(i / 8);
-			var perm = i % 8;
-			var cur = pieces.slice(perm * 4, perm * 4 + 3);
-			cur = cur.slice(ori) + cur.slice(0, ori) + ' [' + scheme.charAt(perm * 4 + ori) + ']';
-			cbufSel.append('<option value="' + i + '">' + cur + '</option>');
-		}
-		for (var i = 0; i < 24; i++) {
-			var ori = ~~(i / 12);
-			var perm = i % 12;
-			var cur = pieces.slice(32 + perm * 3, 32 + perm * 3 + 2);
-			cur = cur.slice(ori) + cur.slice(0, ori) + ' [' + scheme.charAt(32 + perm * 3 + ori) + ']';
-			ebufSel.append('<option value="' + i + '">' + cur + '</option>');
-		}
+		field('cbuff0').replaceChildren(...bufferOptions(0, 8, 3));
+		field('ebuff0').replaceChildren(...bufferOptions(32, 12, 2));
 	}
 
-	var codeDiv = $('<div style="text-align:left;">');
-	var setDiv = $('<table style="border-spacing:0; border:none;" class="table">');
+	var codeDiv = create('div', { style: 'text-align:left;' });
+	var setDiv = create('table', { style: 'border-spacing:0; border:none;', className: 'table', onchange: procBLDSetEvent, onclick: function(e) {
+		if (e.target.matches('span.click')) {
+			procBLDSetEvent(e);
+		}
+	} });
+
+	function fillTable() {
+		var select = (id, style, options) => `<select id="${id}" style="${style}">` + options.map(([label, value]) => `<option value="${value}">${label}</option>`).join('') + '</select>';
+		var text = (id, pattern) => `<input id="${id}" type="text" style="width:4em" pattern="${pattern}">`;
+		var range = (id) => text(id, '\\d{1,2}-\\d{1,2}');
+		var pieceList = (id) => text(id, '[URFDLBurfdlb +]*');
+		var filters = [['any', 0x7], ['ok', 0x1], ['flip', 0x2], ['move', 0x4], ['not ok', 0x6], ['ok/flip', 0x3], ['ok/move', 0x5]];
+		var buffer = (key) => select(key + 0, 'width:2em', []) + select(key + 1, 'width:2em', filters);
+		var presets = (id, name) => select(id, '', [[name, 0], ['solved', 1], ['any', 2]]);
+		var row = (...cells) => '<tr>' + cells.map((cell) => `<td>${cell}</td>`).join('') + '</tr>';
+		setDiv.innerHTML = '<tr><th>Coder</th><td colspan="2">' +
+			select('scheme', 'max-width:4em', [['Customed', 'customed'], ['Speffz', 'speffz'], ['ChiChu', 'chichu'], ['Custom', 'custom']]) +
+			select('order', 'max-width:4em', [['Customed', 'customed'], ['U&gt;D&gt;E', 'default'], ['Custom', 'custom']]) +
+			'</td></tr><tr><td colspan="3" style="width:0;" class="codes"></td></tr>' +
+			'<tr><td colspan="3" style="height:0.2em;border:none;"></td></tr>' +
+			'<tr><th colspan="3">' + TOOLS_BLDHELPER_SCR + '|<span class="click" id="bldsClr">clr</span>|<span class="click" id="bldsEg">eg.</span></th></tr>' +
+			row(select('ceparity', '', [['parity', 0x3], ['even', 0x1], ['odd', 0x2]]), presets('bldsCorn', 'Corner'), presets('bldsEdge', 'Edge')) +
+			row('buffer', buffer('cbuff'), buffer('ebuff')) +
+			row('fixed', pieceList('cfix'), pieceList('efix')) +
+			row('flip', range('cnerrLR'), range('enerrLR')) +
+			row('ex-cyc', range('cscycLR'), range('escycLR')) +
+			row('#codes', range('cncodeLR'), range('encodeLR')) +
+			'<tr><td>probs</td><td colspan="2" class="probs"></td></tr>' +
+			'<tr><td><label><input type="checkbox" id="ceori">ori</label></td><td colspan="2"><span id="scr">' + SCRGEN_GEN + '</span></td></tr>';
+		for (var element of setDiv.querySelectorAll('input,select,td,th')) {
+			element.style.padding = 0;
+		}
+		setDiv.querySelector('.codes').append(codeDiv);
+	}
 
 	function calcResult() {
 		var scramble = tools.getCurScramble();
 		var state = cubeutil.getScrambledState(scramble);
 		var codes = getBLDcode(state, bldSets['scheme'], bldSets['cbuff'][0], bldSets['ebuff'][0], bldSets['order']);
-		codeDiv.html('C: ' + codes[0].join('') + '<br>' + 'E: ' + codes[1].join(''));
+		codeDiv.innerHTML = 'C: ' + codes[0].join('') + '<br>' + 'E: ' + codes[1].join('');
 		if (DEBUG) {
 			var regen = checkBLDcode(
 				[codes[0].join('').replace(/\s/g, ''), codes[1].join('').replace(/\s/g, '')],
@@ -825,56 +803,22 @@ export var bldhelper = execMain(function() {
 			return;
 		}
 		if (!tools.isPuzzle('333')) {
-			fdiv.html(IMAGE_UNAVAILABLE);
+			fdiv.innerHTML = IMAGE_UNAVAILABLE;
 			return;
 		}
-		fdiv.empty().append(setDiv);
-		genBLDSetTable(bldSets, setDiv);
+		fdiv.replaceChildren(setDiv);
+		updateTable();
 		calcResult();
 	}
 
-	$(function() {
-		var inputNumTpl = $.format.bind(null, '<input id="{0}" type="text" style="width:4em" value="" pattern="\d{1,2}-\d{1,2}">');
-		var optTpl = $.format.bind(null, '<option value="{1}">{0}</option>');
+	whenLoaded(function() {
 		var savedSets = JSON.parse(kernel.getProp('bldSets', '{}'));
 		for (var key in bldSets) {
 			if (key in savedSets) {
 				bldSets[key] = savedSets[key];
 			}
 		}
-		var schemes = [['Customed', 'customed'], ['Speffz', 'speffz'], ['ChiChu', 'chichu'], ['Custom', 'custom']];
-		schSel = $('<select id="scheme" style="max-width:4em">');
-		schSel.append(schemes.map(optTpl).join(''));
-		var orders = [['Customed', 'customed'], ['U>D>E', 'default'], ['Custom', 'custom']];
-		ordSel = $('<select id="order" style="max-width:4em">');
-		ordSel.append(orders.map(optTpl).join(''));
-		cPreSel = $('<select id="bldsCorn">');
-		cbufSel = $('<select data="bufcorn" id="cbuff0" style="width:2em">');
-		cbufFlt = $('<select id="cbuff1" style="width:2em">');
-		cFixTxt = $('<input id="cfix" type="text" style="width:4em" value="" pattern="[URFDLBurfdlb +]*">');
-		cErrTxt = $(inputNumTpl(["cnerrLR"]));
-		cNScTxt = $(inputNumTpl(["cscycLR"]));
-		cNCoTxt = $(inputNumTpl(["cncodeLR"]));
-		ePreSel = $('<select id="bldsEdge">');
-		ebufSel = $('<select data="bufedge" id="ebuff0" style="width:2em">');
-		ebufFlt = $('<select id="ebuff1" style="width:2em">');
-		eFixTxt = $('<input id="efix" type="text" style="width:4em" value="" pattern="[URFDLBurfdlb +]*">');
-		eErrTxt = $(inputNumTpl(["enerrLR"]));
-		eNScTxt = $(inputNumTpl(["escycLR"]));
-		eNCoTxt = $(inputNumTpl(["encodeLR"]));
-		parityFlt = $('<select id="ceparity">');
-		oriFlt = $('<input type="checkbox" id="ceori">');
-		var bflts = [['any', 0x7], ['ok', 0x1], ['flip', 0x2], ['move', 0x4], ['not ok', 0x6], ['ok/flip', 0x3], ['ok/move', 0x5]];
-		var bfltOps = bflts.map(optTpl).join('');
-		cbufFlt.append(bfltOps);
-		ebufFlt.append(bfltOps);
-		var pflts = [['parity', 0x3], ['even', 0x1], ['odd', 0x2]];
-		parityFlt.append(pflts.map(optTpl).join(''));
-		var pres = [['$', 0], ['solved', 1], ['any', 2]];
-		for (var i = 0; i < pres.length; i++) {
-			cPreSel.append('<option value="' + pres[i][1] + '">' + pres[i][0].replace('$', 'Corner') + '</option>');
-			ePreSel.append('<option value="' + pres[i][1] + '">' + pres[i][0].replace('$', 'Edge') + '</option>');
-		}
+		fillTable();
 		tools.regTool('bldhelper', TOOLS_BLDHELPER, execFunc);
 	});
 });

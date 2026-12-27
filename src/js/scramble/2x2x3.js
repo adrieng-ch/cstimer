@@ -1,5 +1,6 @@
 import { mathlib } from "../lib/mathlib.js";
 import { scrMgr } from "./scramble.js";
+import { noop } from "../lib/utillib.js";
 
 (function (circle, getNPerm) {
     var cmv = [];
@@ -40,7 +41,7 @@ import { scrMgr } from "./scramble.js";
     //		return cmv[~~(idx / 6)][m] * 6 + doEdgeMove(idx % 6, m);
     //	}
     function init() {
-        init = $.noop;
+        init = noop;
         initCornerMoveTable();
         mathlib.createPrun(cprun, 0, 40320, 12, cmv, 4, 3);
         //		mathlib.createPrun([], 0, 40320 * 6, 15, doMv, 4, 3);

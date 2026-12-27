@@ -1,13 +1,15 @@
 // One-way sync to a self-hosted cube-db server. Sends a manifest of everything this browser
 // holds, as hashes of chunks of 1000 solves, and uploads only the chunks that the server does
 // not have. Inactive until a server and token are set in the export dialog.
+import { sha256 } from "../lib/sha256.js";
 import { mount } from "svelte";
-import { DEBUG } from "../lib/utillib.js";
+import { DEBUG, strHash } from "../lib/utillib.js";
 import { late } from "../lib/late.js";
 import { mathlib } from "../lib/mathlib.js";
 import { getProp } from "../ui/settings";
 import { regListener } from "../ui/signals";
 import CubeDbBadge from "./CubeDbBadge.svelte";
+import { askConfirm, askText, getStorage, setStorage, whenLoaded } from "../lib/page";
 
 const KEY = "cubeDb"; // also listed in cleanLocalStorage of kernel.js and in backup.ts
 const CHUNK = 1000;
@@ -37,7 +39,6 @@ type Sessions = Record<string, any[]>;
 
 export const status = $state({ text: "", kind: "off", hint: "" });
 
-const { getStorage, setStorage, strHash, sha256 } = globalThis.$;
 const getConfig = (): Config => getStorage(KEY, {}) || {};
 const setConfig = (changes: Config) => setStorage(KEY, { ...getConfig(), ...changes });
 const isEnabled = (config: Config) => !!(config.url && config.token && config.device);
@@ -192,7 +193,7 @@ async function run(isManual: boolean, confirmed = 0): Promise<string | undefined
     }
     if (status == 409 && data.error == "confirm_removal") {
         const question = `cube-db: ${data.removed} solves stored on the server are no longer in this browser. Mark them as deleted there?`;
-        if (isManual && globalThis.$.confirm(question)) {
+        if (isManual && askConfirm(question)) {
             return run(isManual, data.removed);
         }
         const hold = `${data.removed} solves would be deleted, press "Sync now" to confirm`;
@@ -246,7 +247,7 @@ async function sync(isManual = false) {
 
 export function editSettings() {
     const { url: oldUrl, token: oldToken, device } = getConfig();
-    const input: string | null = globalThis.$.prompt("cube-db server (empty to turn sync off)", oldUrl || "/api");
+    const input: string | null = askText("cube-db server (empty to turn sync off)", oldUrl || "/api");
     if (input == null) {
         return;
     }
@@ -257,7 +258,7 @@ export function editSettings() {
         updateStatus();
         return;
     }
-    const token: string | undefined = globalThis.$.prompt("cube-db API token", oldToken || "")?.trim();
+    const token: string | undefined = askText("cube-db API token", oldToken || "")?.trim();
     if (!token) {
         return;
     }
@@ -339,7 +340,7 @@ export function updateStatus() {
         : "Click for the stats of this session";
 }
 
-globalThis.$(() => {
+whenLoaded(() => {
     // short, so that tabs show it; keeps kernel's [UNSAFE] in front
     document.title = document.title.replace(/csTimer.*/, "csTimer \u00b7 self-hosted");
     updateStatus();

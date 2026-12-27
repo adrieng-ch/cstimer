@@ -1,4 +1,5 @@
 import { pushSignal } from "./signals";
+import { getStorage, setStorage } from "../lib/page";
 
 /** How the options panel shows a setting. `~type` is hidden, except with `?debug` in the URL. */
 export const Type = {
@@ -82,9 +83,9 @@ export function setSProps(values: Record<string, any>) {
 }
 
 export function saveProps() {
-    $.setStorage("properties", stored);
+    setStorage("properties", stored);
 }
 
 export function loadProps() {
-    stored = $.getStorage("properties", {});
+    stored = getStorage("properties", {});
 }

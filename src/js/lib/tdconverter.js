@@ -68,16 +68,16 @@ export var TimerDataConverter = execMain(function () {
                     times = mathlib.str2obj(data[key]);
                 } catch (e) {}
                 // ensure valid times, and do not import empty sessions
-                if (!$.isArray(times) || times.length == 0) {
+                if (!Array.isArray(times) || times.length == 0) {
                     continue;
                 }
                 var validTimes = [];
                 for (var i = 0; i < times.length; i++) {
                     var time = times[i];
-                    if (!$.isArray(time) || !$.isArray(time[0])) {
+                    if (!Array.isArray(time) || !Array.isArray(time[0])) {
                         continue;
                     }
-                    time[0] = $.map(time[0], Number);
+                    time[0] = time[0].map(Number);
                     validTimes.push(time);
                 }
                 curSession["times"] = validTimes;
@@ -254,14 +254,14 @@ export var TimerDataConverter = execMain(function () {
             };
 
             var ret = [];
-            $.each(data, function (_idx, puzzle) {
+            data.forEach(function (puzzle) {
                 var puzzleName = puzzle["name"];
                 var puzzleScr = puzzle["scrambler"];
                 var puzzleSplit = puzzle["splits"];
-                $.each(puzzle["sessions"], function (_idx, session) {
+                puzzle["sessions"].forEach(function (session) {
                     var sessionName = session["name"];
                     var timeList = [];
-                    $.each(session["records"], function (_idx, val) {
+                    session["records"].forEach(function (val) {
                         var time = [
                             {
                                 OK: 0,
@@ -272,7 +272,7 @@ export var TimerDataConverter = execMain(function () {
                         ];
                         Array.prototype.push.apply(
                             time,
-                            $.map(val["split"].reverse(), function (value) {
+                            val["split"].reverse().map(function (value) {
                                 return Math.round(value * 1000);
                             }),
                         );
@@ -481,7 +481,7 @@ export var TimerDataConverter = execMain(function () {
 
             var id2name = {};
             var id2rank = {};
-            $.each(data["sessions"], function (_idx, obj) {
+            data["sessions"].forEach(function (obj) {
                 id2name[obj["id"]] = obj["name"];
                 id2rank[obj["id"]] = obj["order"];
             });
@@ -505,7 +505,7 @@ export var TimerDataConverter = execMain(function () {
             };
             var ret = [];
             var sessionIdx = {};
-            $.each(data["solves"], function (_idx, obj) {
+            data["solves"].forEach(function (obj) {
                 var session = obj["session_id"] + "-" + obj["cube_type"];
                 if (!(session in sessionIdx)) {
                     sessionIdx[session] = ret.length;
@@ -541,7 +541,7 @@ export var TimerDataConverter = execMain(function () {
                 }
             });
 
-            $.each(ret, function (_idx, sessionData) {
+            ret.forEach(function (sessionData) {
                 sessionData["times"].sort(function (a, b) {
                     return a[3] - b[3];
                 });
@@ -622,7 +622,7 @@ export var TimerDataConverter = execMain(function () {
                 }
                 session["times"].push(solve);
             }
-            var ret = $.map(sessions, function (session) {
+            var ret = Object.values(sessions).map(function (session) {
                 // sort by date
                 session["times"].sort(function (a, b) {
                     return a[3] - b[3];

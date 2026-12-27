@@ -1,5 +1,6 @@
-import { DEBUG, DEBUGBL, execMain } from "../lib/utillib.js";
+import { DEBUG, DEBUGBL, execMain, noop } from "../lib/utillib.js";
 import { late } from "../lib/late.js";
+import { aes128 } from "../lib/sha256.js";
 
 export function BtDeviceGroupFactory() {
     function dataViewToBytes(value) {
@@ -11,7 +12,7 @@ export function BtDeviceGroupFactory() {
     }
 
     function createAesCbcCodec(key, iv) {
-        var decoder = $.aes128(key);
+        var decoder = aes128(key);
         iv = iv || [];
 
         function decode(value) {
@@ -85,7 +86,7 @@ export function BtDeviceGroupFactory() {
     var cubeModels = {};
 
     function regCubeModel(cubeModel) {
-        if ($.isArray(cubeModel.prefix)) {
+        if (Array.isArray(cubeModel.prefix)) {
             cubeModel.prefix.map((prefix) => {
                 cubeModels[prefix] = cubeModel;
             });
@@ -340,8 +341,8 @@ export function BtDeviceGroupFactory() {
         _device = null;
     }
 
-    var callback = $.noop;
-    var evtCallback = $.noop;
+    var callback = noop;
+    var evtCallback = noop;
 
     return {
         init: init,

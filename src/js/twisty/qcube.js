@@ -1,4 +1,6 @@
+import { contentHeight, contentWidth, create } from "../lib/page";
 import { twistyjs } from "./twisty.js";
+import { getNow } from "../lib/utillib.js";
 
 twistyjs.qcube = (function() {
 
@@ -15,16 +17,16 @@ twistyjs.qcube = (function() {
 
 		var twisty;
 
-		var twistyContainer = $('<div style="position:relative; width:100%; height:100%;"/>');
-		var twistyCanvas = $('<canvas class="virtualcube">').appendTo(twistyContainer);
+		var twistyCanvas = create('canvas', { className: 'virtualcube' });
+		var twistyContainer = create('div', { style: 'position:relative; width:100%; height:100%;' }, twistyCanvas);
 
 		this.fixSize = function(w, h) {
-			var min = Math.min($(twistyContainer).width() / w, $(twistyContainer).height() / h);
+			var min = Math.min(contentWidth(twistyContainer) / w, contentHeight(twistyContainer) / h);
 			var width = Math.max(50, min);
-			twistyCanvas.width(w * min);
-			twistyCanvas.height(h * min);
-			twistyCanvas.attr('width', w * width);
-			twistyCanvas.attr('height', h * width);
+			twistyCanvas.style.width = w * min + 'px';
+			twistyCanvas.style.height = h * min + 'px';
+			twistyCanvas.width = w * width;
+			twistyCanvas.height = h * width;
 			return width;
 		}
 
@@ -74,7 +76,7 @@ twistyjs.qcube = (function() {
 		}
 
 		this.addMoves = function(moves, ts) {
-			var timestamp = ts || $.now();
+			var timestamp = ts || getNow();
 			for (var i = 0; i < moves.length; i++) {
 				fireMoveAdded([moves[i], timestamp]);
 			}
@@ -82,7 +84,7 @@ twistyjs.qcube = (function() {
 		};
 
 		this.applyMoves = function(moves, ts) {
-			var timestamp = ts || $.now();
+			var timestamp = ts || getNow();
 			var movets = [];
 			for (var i = 0; i < moves.length; i++) {
 				twisty.doMove(moves[i]);

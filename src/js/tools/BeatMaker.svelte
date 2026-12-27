@@ -1,6 +1,7 @@
 <script lang="ts" module>
     import { kernel } from "../kernel.js";
     import { timer } from "../timer";
+    import { waitUser } from "../lib/page";
 
     // Outside the component, as the beeps while solving go on when the tool is closed
     let bpm = $state(60);
@@ -94,14 +95,14 @@
     });
 
     function changeVolume() {
-        globalThis.$.waitUser.call();
+        waitUser.call();
         if (gain) {
             gain.gain.value = volume / 100;
         }
     }
 
     function changeBeeps() {
-        globalThis.$.waitUser.call();
+        waitUser.call();
         updateBeeps();
         kernel.setProp("beepEn", beepOn);
         kernel.blur();
@@ -116,7 +117,7 @@
     style="width:7em;"
     bind:value={bpm}
     oninput={() => {
-        globalThis.$.waitUser.call();
+        waitUser.call();
         restart();
     }}
 /><span>{format(bpm)}</span><br />{volumeLabel}:
@@ -125,7 +126,7 @@
     style="display:inline-block; text-align:center; width:100%;"
     class="click"
     onclick={() => {
-        globalThis.$.waitUser.call();
+        waitUser.call();
         running = !running;
         restart();
     }}>{running ? stopLabel : startLabel}</span

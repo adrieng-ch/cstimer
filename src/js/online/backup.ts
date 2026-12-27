@@ -4,6 +4,7 @@ import { LZString } from "../lib/lzstring.js";
 import { mathlib } from "../lib/mathlib.js";
 import { download } from "../ui/download";
 import { getProp, loadProps } from "../ui/settings";
+import { askConfirm, askText, getStorage, setStorage } from "../lib/page";
 
 // These belong to this browser, an import does not replace them
 const KEPT = ["devData", "wcaData", "gglData", "locData", "cubeDb"];
@@ -14,7 +15,7 @@ export const unpack = (text: string) => JSON.parse(LZString.decompressFromEncode
 
 export const getBackup = async (): Promise<Record<string, any>> => ({
     ...(await late.storage.exportAll()),
-    properties: $.getStorage("properties"),
+    properties: getStorage("properties"),
 });
 
 export async function saveBackup() {
@@ -34,14 +35,14 @@ export async function restore(backup: Record<string, any>) {
         removed += Math.max(before - after, 0);
     }
     const question = IMPORT_FINAL_CONFIRM.replace("%d", String(changed)).replace("%a", String(added)).replace("%r", String(removed));
-    if (!$.confirm(question)) {
+    if (!askConfirm(question)) {
         return;
     }
     if ("properties" in backup) {
-        const kept = KEPT.map((key) => [key, $.getStorage(key, "{}", true)]);
+        const kept = KEPT.map((key) => [key, getStorage(key, "{}", true)]);
         localStorage.clear();
-        kept.forEach(([key, value]) => $.setStorage(key, value, true));
-        $.setStorage("properties", mathlib.obj2str(backup.properties), true);
+        kept.forEach(([key, value]) => setStorage(key, value, true));
+        setStorage("properties", mathlib.obj2str(backup.properties), true);
         loadProps(); // the number of sessions, for storage
     }
     await late.storage.importAll(backup);
@@ -62,7 +63,7 @@ export function restoreText(text: string) {
 /** Shows a code to keep. Returns what another code has in it, if the user puts one there. */
 function askForCode(value: Record<string, any>): Record<string, any> | undefined {
     const code = pack(value);
-    const input = $.prompt(EXPORT_CODEPROMPT, code);
+    const input = askText(EXPORT_CODEPROMPT, code);
     if (input && input != code) {
         try {
             return unpack(input) ?? undefined;
@@ -75,19 +76,19 @@ const isOfSessions = (key: string) => key.startsWith("session");
 /** For a button of a dialog, which stays open */
 export function exportOptions() {
     const pick = (ofSessions: boolean) =>
-        Object.fromEntries(Object.entries($.getStorage("properties", {})).filter(([key]) => isOfSessions(key) == ofSessions));
+        Object.fromEntries(Object.entries(getStorage("properties", {})).filter(([key]) => isOfSessions(key) == ofSessions));
     const options = askForCode(pick(false));
     if (options) {
-        $.setStorage("properties", { ...options, ...pick(true) });
+        setStorage("properties", { ...options, ...pick(true) });
         location.reload();
     }
     return false;
 }
 
 export function exportAccounts() {
-    const imported = askForCode(Object.fromEntries(ACCOUNTS.map((key) => [key, $.getStorage(key, undefined, true)])));
+    const imported = askForCode(Object.fromEntries(ACCOUNTS.map((key) => [key, getStorage(key, undefined, true)])));
     if (imported) {
-        ACCOUNTS.filter((key) => imported[key]).forEach((key) => $.setStorage(key, imported[key], true));
+        ACCOUNTS.filter((key) => imported[key]).forEach((key) => setStorage(key, imported[key], true));
         location.reload();
     }
     return false;
@@ -99,5 +100,5 @@ export function askWhich(files: { nsolv?: number; size?: number | string; modifi
         const amount = Math.max(0, ~~nsolv) || (~~size ? Math.ceil(~~size / 1024) + " KB" : "N/A");
         return `${i + 1}. ${EXPORT_WHICH_ITEM.replace("%s", String(amount)).replace("%t", new Date(modifiedTime!).toLocaleString())}`;
     });
-    return $.prompt([EXPORT_WHICH.replace("%d", String(files.length)), ...lines].join("\n"), "1");
+    return askText([EXPORT_WHICH.replace("%d", String(files.length)), ...lines].join("\n"), "1");
 }

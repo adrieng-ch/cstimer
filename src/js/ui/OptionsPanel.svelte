@@ -2,6 +2,8 @@
 <script lang="ts">
     import { tick } from "svelte";
     import { getProp, setProp, settings, Type, type Setting } from "./settings";
+    import { nearColor } from "../lib/drawing.js";
+    import { urlParam } from "../lib/page";
 
     let { version }: { version: number } = $props();
 
@@ -15,8 +17,7 @@
         tools: "\ue993",
         vrc: "\ue69d",
     };
-    const debug = !!globalThis.$.urlParam("debug");
-    const nearColor = globalThis.$.nearColor;
+    const debug = !!urlParam("debug");
 
     // Help texts, from the list in the about dialog
     const helpOf = (key: string) =>

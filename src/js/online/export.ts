@@ -10,6 +10,7 @@ import { updateStatus } from "./cubedb.svelte";
 import { uploadToDrive } from "./drive";
 import ExportPanel from "./ExportPanel.svelte";
 import { upload } from "./server";
+import { hashParam, showAlert, urlParam, whenLoaded } from "../lib/page";
 
 const DELAY = 1000;
 const REMIND = 100;
@@ -25,7 +26,7 @@ function show() {
     }
     updateStatus();
     kernel.showDialog(
-        [$(content), 0, undefined, 0, [EXPORT_ONLYOPT, exportOptions], [EXPORT_ACCOUNT, exportAccounts]],
+        [content, 0, undefined, 0, [EXPORT_ONLYOPT, exportOptions], [EXPORT_ACCOUNT, exportAccounts]],
         "export",
         EXPORT_DATAEXPORT,
         undefined,
@@ -44,10 +45,10 @@ function onTarget(target: string, how: string) {
     if (target == "id" && (how == "modify" || !isValidId(accounts.locData.id))) {
         isReady = !!askId();
     } else if (target == "wca" && !isValidId(accounts.wcaData.cstimer_token)) {
-        $.alert(loginWca);
+        showAlert(loginWca);
         isReady = false;
     } else if (target == "ggl" && !accounts.gglData.access_token) {
-        $.alert(loginGoogle);
+        showAlert(loginGoogle);
         isReady = false;
     }
     if (!isReady) {
@@ -99,7 +100,7 @@ function onSolve() {
     }, DELAY);
 }
 
-$(() => {
+whenLoaded(() => {
     regListener("export", "time", onSolve);
     regListener("export", "property", (_signal, [, target, how]) => onTarget(target, how), /^atexpa$/);
     regProp("kernel", "atexpa", Type.select, PROPERTY_AUTOEXP, ["a", ["n", "f", "id", "wca", "ggl", "a"], PROPERTY_AUTOEXP_OPT.split("|")]);
@@ -107,8 +108,8 @@ $(() => {
     regProp("kernel", "expp", Type.checkbox, PROPERTY_IMPPREV, [false]);
     kernel.addButton("export", BUTTON_EXPORT, show, 2);
 
-    const code = $.urlParam("code");
-    const token = $.hashParam("access_token");
+    const code = urlParam("code");
+    const token = hashParam("access_token");
     if (code) {
         finishWcaLogin(code);
     }

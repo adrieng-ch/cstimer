@@ -4,6 +4,7 @@ import { addRow, updateList, updateRow, updateRowsFrom } from "./list.svelte";
 import { save } from "./sessions.svelte";
 import { addSolve, editSolves, getSource, session, setComment, solveAt, type Solve } from "./solves";
 import { update, updateSummaryIfLoaded } from "./updates";
+import { askConfirm, askText } from "../lib/page";
 
 let scramble = "";
 
@@ -35,9 +36,9 @@ export function push(value: any[]) {
 export function askToDelete(index: number) {
     let count = 1;
     if (getProp("delmul")) {
-        const input = $.prompt(STATS_CFM_DELMUL, 1);
-        count = /^\d+$/.test(input ?? "") ? ~~input : 0;
-    } else if (!$.confirm(STATS_CFM_DELETE)) {
+        const input = askText(STATS_CFM_DELMUL, "1") ?? "";
+        count = /^\d+$/.test(input) ? ~~input : 0;
+    } else if (!askConfirm(STATS_CFM_DELETE)) {
         count = 0;
     }
     if (!count) {

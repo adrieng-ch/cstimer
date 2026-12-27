@@ -13,13 +13,14 @@ import SessionList from "./SessionList.svelte";
 import * as sessions from "./sessions.svelte";
 import * as solves from "./solves";
 import { regUtil, update, updateAll, updateSummaryIfLoaded } from "./updates";
+import { askText, create, showAlert, whenLoaded } from "../lib/page";
 
 const { session } = solves;
 const SIZES = "mo3 ao5 ao12 ao100";
 const SIZES_FORMAT = /^\s*([am]o\d+[\s,;]*)+\s*$/;
 
-const div = $('<div id="stats">');
-mount(SessionList, { target: div[0] });
+const div = create("div", { id: "stats" });
+mount(SessionList, { target: div });
 
 /** What other scripts use of the session list */
 export const stats = {
@@ -61,13 +62,13 @@ function setSizes(text: string) {
 }
 
 function askSizes() {
-    const input = $.prompt(STATS_STATALUS, getProp("statalu") || SIZES);
+    const input = askText(STATS_STATALUS, getProp("statalu") || SIZES);
     if (SIZES_FORMAT.test(input ?? "")) {
         setProp("statalu", input);
         return;
     }
     if (input != null) {
-        $.alert(LGHINT_INVALID);
+        showAlert(LGHINT_INVALID);
     }
     setProp("statal", SIZES);
 }
@@ -133,7 +134,7 @@ function onProperty(_signal: string, [key, value, how]: [string, any, string]) {
     }
 }
 
-$(() => {
+whenLoaded(() => {
     card.init();
     sessions.init();
     regListener("stats", "time", (_signal, value) => push(value));
@@ -165,12 +166,12 @@ $(() => {
     regProp("stats", "statclr", Type.checkbox, STATS_STATCLR, [true], 1);
     regProp("stats", "absidx", Type.checkbox, STATS_ABSIDX, [false], 1);
 
-    div.click((event: MouseEvent) => {
+    div.addEventListener("click", (event) => {
         if (!(event.target as Element).matches("input,textarea,select,.click,.chide,.times")) {
             setProp("statHide", false);
         }
     });
-    $(window).bind("resize", resize);
+    addEventListener("resize", resize);
     kernel.addWindow("stats", BUTTON_TIME_LIST, div, true, true, 4);
 
     const [type, length, ...types] = STATS_TYPELEN.split("|");

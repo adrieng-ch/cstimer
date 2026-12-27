@@ -1,11 +1,13 @@
 import { cubeutil } from "../lib/cubeutil.js";
 import { kernel } from "../kernel.js";
 import { twistyjs } from "./twisty.js";
+import { ctxDrawPolygon } from "../lib/drawing.js";
+import { noop } from "../lib/utillib.js";
 
 (function() {
 	twistyjs.qcube.registerTwisty("cube", initQCube);
 
-	var drawPolygon = $.ctxDrawPolygon;
+	var drawPolygon = ctxDrawPolygon;
 
 	/**
 	 *  f: face, [ D L B U R F ]
@@ -100,7 +102,7 @@ import { twistyjs } from "./twisty.js";
 		var gap = Math.sqrt(size / 3) * 0.1;
 		var offset = isTwoLook ? 0 : (gap + 1);
 		var width = twisty.twistyScene.fixSize(size + 1 + gap * 3 + offset, size * 2 + gap * 3 - 1 + offset);
-		var ctx = twisty.twistyScene.getCanvas()[0].getContext('2d');
+		var ctx = twisty.twistyScene.getCanvas().getContext('2d');
 		var posit = twisty.posit;
 		for (var i = 0; i < size; i++) {
 			var ii = size - 1 - i;
@@ -130,7 +132,7 @@ import { twistyjs } from "./twisty.js";
 		var size = twisty.size;
 		var gap = Math.sqrt(size / 3) * 0.1;
 		var width = twisty.twistyScene.fixSize(size + 2 + gap * 4, size * 2 + gap * 3);
-		var ctx = twisty.twistyScene.getCanvas()[0].getContext('2d');
+		var ctx = twisty.twistyScene.getCanvas().getContext('2d');
 		var posit = twisty.posit;
 		for (var i = 0; i < size; i++) {
 			var ii = size - 1 - i;
@@ -362,7 +364,7 @@ import { twistyjs } from "./twisty.js";
 			return ret;
 		}
 
-		this.toggleColorVisible = $.noop;
+		this.toggleColorVisible = noop;
 	}
 
 })();

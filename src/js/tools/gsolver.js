@@ -5,6 +5,7 @@ import { min2phase } from "../lib/min2phase.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { kernel } from "../kernel.js";
 import { tools } from "./tools.js";
+import { create, setShown, whenLoaded } from "../lib/page";
 
 (function() {
 "use strict";
@@ -105,7 +106,7 @@ import { tools } from "./tools.js";
 					faceState.push(state[i] == "URFDLB".charAt(face) ? 'X' : '?');
 				}
 				var sol = solv.search(faceState.join(''), 0);
-				span.append(faceStr[face] + ": ", tools.getSolutionSpan(sol), '<br>');
+				span.append(faceStr[face] + ": ", tools.getSolutionSpan(sol), create('br'));
 			}
 		}
 		return execPocketFace;
@@ -395,14 +396,19 @@ import { tools } from "./tools.js";
 				ret = solveParallel(cubeMove, meta[i]['solv'], meta[i]['step'], meta[i]['fmov'] || [], ret[1], meta[i]['maxl'] || 10);
 				sols[i] = ret[0];
 				if (ret[0] == undefined) {
-					span.append(meta[i]['head'] + ': &nbsp;(' + GSOLVER_NOSOLNMOVES.replace('%d', meta[i]['maxl'] || 10) + ')', '<br>');
+					span.append(meta[i]['head'] + ': \u00a0(' + GSOLVER_NOSOLNMOVES.replace('%d', meta[i]['maxl'] || 10) + ')', create('br'));
 					break;
 				}
-				span.append(meta[i]['head'] + ': ', sols[i].length == 0 ? '&nbsp;(skip)' : tools.getSolutionSpan(sols[i]), '<br>');
+				span.append(meta[i]['head'] + ': ', sols[i].length == 0 ? '\u00a0(skip)' : tools.getSolutionSpan(sols[i]), create('br'));
 				sol = sol.concat(sols[i]);
 				DEBUG && console.log('[step solver]', meta[i]['head'] + ': ', sols[i], '->', ret[1], stateInit(cubeMove, mathlib.SOLVED_FACELET), +new Date - t);
 			}
-			span.append($('<a class="click" target="_blank">alg.cubing.net</a>').attr('href', toAlgLink(meta, sols, curOri) + '&setup=' + encodeURIComponent(curScrambleStr)));
+			span.append(create('a', {
+				className: 'click',
+				target: '_blank',
+				textContent: 'alg.cubing.net',
+				href: toAlgLink(meta, sols, curOri) + '&setup=' + encodeURIComponent(curScrambleStr)
+			}));
 		}
 
 		var block222solv;
@@ -429,9 +435,9 @@ import { tools } from "./tools.js";
 				sol = [];
 				var sol1 = block222solv.search(stateInit(cubeMove, faceSolved[i]), 0);
 				if (sol1) {
-					span.append(tools.getSolutionSpan(sol1), '<br>');
+					span.append(tools.getSolutionSpan(sol1), create('br'));
 				} else {
-					span.append(TOOLS_RECONS_NODATA + '<br>');
+					span.append(TOOLS_RECONS_NODATA, create('br'));
 				}
 			}
 		}
@@ -468,8 +474,9 @@ import { tools } from "./tools.js";
 		var curOri = 'z2';
 
 		function oriChange() {
-			curOri = oriSelect.val();
-			rubiksCube.exec(curType, curScrambleStr, curSpan.empty());
+			curOri = oriSelect.value;
+			curSpan.replaceChildren();
+			rubiksCube.exec(curType, curScrambleStr, curSpan);
 		}
 
 		execMain(function() {
@@ -479,10 +486,7 @@ import { tools } from "./tools.js";
 					cubeOris.push(cubeOris[i] + " y" + " 2'".charAt(j));
 				}
 			}
-			oriSelect = $('<select>');
-			for (var i = 0; i < cubeOris.length; i++) {
-				oriSelect.append($('<option>').val(cubeOris[i]).html(cubeOris[i]));
-			}
+			oriSelect = create('select', { onchange: oriChange }, ...cubeOris.map((ori) => create('option', { value: ori, textContent: ori })));
 		});
 
 		function exec333StepSolver(type, scramble, span) {
@@ -497,7 +501,7 @@ import { tools } from "./tools.js";
 			for (var i = 0; i < curScramble.length; i++) {
 				curScramble[i] = moveMap.charAt(curScramble[i][0]) + " 2'".charAt(curScramble[i][2] - 1);
 			}
-			span.append('Orientation:', oriSelect.rechg(oriChange), '<br>');
+			span.append('Orientation:', oriSelect, create('br'));
 			if (type == 'cf') {
 				solveStepByStep(cfmeta, span);
 			}
@@ -608,10 +612,10 @@ import { tools } from "./tools.js";
 			}
 			sol = [];
 			var sol1 = solv1.search(stateInit(sq1Move, '0Aa0Aa0Aa0Aa|Aa0Aa0Aa0Aa0'), 0);
-			span.append(GSOLVER_SQ1.split('|')[0] + ': ', tools.getSolutionSpan(prettySq1Arr(sol1)), '<br>');
+			span.append(GSOLVER_SQ1.split('|')[0] + ': ', tools.getSolutionSpan(prettySq1Arr(sol1)), create('br'));
 			sol = sol.concat(sol1);
 			var sol2 = solv2.search(stateInit(sq1Move, '0Aa0Aa0Aa0Aa|Bb1Bb1Bb1Bb1'), 0);
-			span.append(GSOLVER_SQ1.split('|')[1] + ': ', tools.getSolutionSpan(prettySq1Arr(sol2)), '<br>');
+			span.append(GSOLVER_SQ1.split('|')[1] + ': ', tools.getSolutionSpan(prettySq1Arr(sol2)), create('br'));
 		}
 
 		return sq1Solver;
@@ -712,11 +716,11 @@ import { tools } from "./tools.js";
 				if (sol1) {
 					span.append(faceStr[i] + ': ');
 					if (sol[0]) {
-						span.append('&nbsp;' + sol[0].replace("'", "2").replace("*", "'"));
+						span.append('\u00a0' + sol[0].replace("'", "2").replace("*", "'"));
 					}
-					span.append(tools.getSolutionSpan(sol1), '<br>');
+					span.append(tools.getSolutionSpan(sol1), create('br'));
 				} else {
-					span.append(faceStr[i] + ': ' + TOOLS_RECONS_NODATA + '<br>');
+					span.append(faceStr[i] + ': ' + TOOLS_RECONS_NODATA, create('br'));
 				}
 			}
 		}
@@ -819,9 +823,9 @@ import { tools } from "./tools.js";
 					}
 				}
 				if (sol1) {
-					span.append(faceStr[i] + ': ', tools.getSolutionSpan(sol1), '<br>');
+					span.append(faceStr[i] + ': ', tools.getSolutionSpan(sol1), create('br'));
 				} else {
-					span.append(faceStr[i] + ': ' + TOOLS_RECONS_NODATA + '<br>');
+					span.append(faceStr[i] + ': ' + TOOLS_RECONS_NODATA, create('br'));
 				}
 			}
 		}
@@ -834,11 +838,16 @@ import { tools } from "./tools.js";
 
 	var general333Solver = execMain(function() {
 		var isSolving = 0; //0 - idle, 1 - single, 2 - batch
-		var selectMode = $('<select style="font-size:0.75em;">');
-		var solveButton = $('<input type="button" value="Solve!" style="font-size:0.75em;">');
-		var resultText = $('<textarea wrap=off rows="8" cols="30" style="font-size:0.75em; display:none;">');
-		var resultSpan = $('<span>');
-		var subsetInfo = $('<span style="display:block;">');
+		var selectMode = create('select', { style: 'font-size:0.75em;' },
+			create('option', { value: 'single', textContent: 'Single' }),
+			create('option', { value: 'batch', textContent: 'Batch' }));
+		var solveButton = create('input', { type: 'button', value: 'Solve!', style: 'font-size:0.75em;', onclick: toggleSolve });
+		var resultText = create('textarea', { wrap: 'off', rows: 8, cols: 30, style: 'font-size:0.75em; display:none;' });
+		var resultSpan = create('span');
+		var subsetInfo = create('span', { style: 'display:block;', onclick: () => {
+			clearSolve();
+			showEditor(true);
+		} });
 		var resultArr = [];
 		var presets = {
 			'3x3x3': mathlib.SOLVED_FACELET,
@@ -871,9 +880,7 @@ import { tools } from "./tools.js";
 			params = pat3x3.calcPattern(state, state);
 			var sizeH = params[0][0] * params[1][0] + params[0][1] * params[1][1];
 			var indexH = 43252003274489856000 / sizeH;
-			subsetInfo.html(
-				'|G:H|=' + (indexH > 1e8 ? indexH.toExponential(3) : indexH)
-			);
+			subsetInfo.textContent = '|G:H|=' + (indexH > 1e8 ? indexH.toExponential(3) : indexH);
 			clearSolve();
 		}
 
@@ -893,14 +900,14 @@ import { tools } from "./tools.js";
 				resultArr.push(ret.join(' ') + ' (' + ret.length + 'f)');
 			}
 			if (isSolving == 1) {
-				resultSpan.html(ret ? resultArr.join('\n') : curStatus);
+				resultSpan.textContent = ret ? resultArr.join('\n') : curStatus;
 				if (ret) {
 					solveTid = 0;
 					return;
 				}
 			} else {
-				resultText.html(resultArr.join('\n') + '\n' + curStatus);
-				resultText[0].scrollTop = resultText[0].scrollHeight;
+				resultText.value = resultArr.join('\n') + '\n' + curStatus;
+				resultText.scrollTop = resultText.scrollHeight;
 			}
 			solveTid = setTimeout(searchThread, 1);
 		}
@@ -909,6 +916,11 @@ import { tools } from "./tools.js";
 			if (isSolving == 1 || isSolving == 2) {
 				toggleSolve();
 			}
+		}
+
+		function showEditor(isShown) {
+			setShown(editor.canvas, isShown);
+			subsetInfo.classList.toggle('click', !isShown);
 		}
 
 		function startSolve() {
@@ -924,16 +936,12 @@ import { tools } from "./tools.js";
 					"B": 0x52
 				}));
 			}
-			if (isSolving == 2) {
-				editor.getCanvas().hide();
-				subsetInfo.addClass('click');
-				resultSpan.hide();
-				resultText.show();
-			} else {
-				editor.getCanvas().show();
-				subsetInfo.removeClass('click');
-				resultSpan.html('Searching...').show();
-				resultText.hide();
+			var isBatch = isSolving == 2;
+			showEditor(!isBatch);
+			setShown(resultText, isBatch);
+			setShown(resultSpan, !isBatch);
+			if (!isBatch) {
+				resultSpan.textContent = 'Searching...';
 			}
 			var startState = stateInit(rubiksCube.move, solvedState);
 			var ret = curSolver[1].search(startState, 0, 0);
@@ -944,12 +952,12 @@ import { tools } from "./tools.js";
 
 		function toggleSolve() {
 			if (isSolving == 0) {
-				solveButton.val('Stop!');
-				selectMode.prop('disabled', true);
-				isSolving = selectMode.val() == 'batch' ? 2 : 1;
+				solveButton.value = 'Stop!';
+				selectMode.disabled = true;
+				isSolving = selectMode.value == 'batch' ? 2 : 1;
 			} else {
-				solveButton.val('Solve!');
-				selectMode.prop('disabled', false);
+				solveButton.value = 'Solve!';
+				selectMode.disabled = false;
 				isSolving = 0;
 			}
 			kernel.blur();
@@ -965,25 +973,11 @@ import { tools } from "./tools.js";
 				curScramble[i] = "URFDLB".charAt(curScramble[i][0]) + " 2'".charAt(curScramble[i][2] - 1);
 			}
 			sol = [];
-			span.empty().append($('<table class="table">').append(
-				$('<tr>').append(
-					$('<td style="padding:0;">').append(
-						editor.getSelectPre(),
-						selectMode,
-						solveButton.reclk(toggleSolve)),
-				),
-				$('<tr>').append(
-					$('<td>').append(resultText.empty(), resultSpan)
-				),
-				$('<tr>').append(
-					$('<td style="padding:0;">').append(
-						editor.getCanvas(), subsetInfo.reclk(function() {
-							clearSolve();
-							editor.getCanvas().show();
-							subsetInfo.removeClass('click');
-						})
-					)
-				)
+			resultText.value = '';
+			span.replaceChildren(create('table', { className: 'table' },
+				create('tr', {}, create('td', { style: 'padding:0;' }, editor.select, selectMode, solveButton)),
+				create('tr', {}, create('td', {}, resultText, resultSpan)),
+				create('tr', {}, create('td', { style: 'padding:0;' }, editor.canvas, subsetInfo))
 			));
 
 			if (isSolving) {
@@ -995,7 +989,7 @@ import { tools } from "./tools.js";
 			}
 		}
 
-		$(function() {
+		whenLoaded(function() {
 			editor = pat3x3.createFaceletEditor({
 				presets: presets,
 				colors: colors,
@@ -1007,8 +1001,6 @@ import { tools } from "./tools.js";
 			if (!editor) {
 				return;
 			}
-			selectMode.append($('<option>').val('single').html('Single'));
-			selectMode.append($('<option>').val('batch').html('Batch'));
 			editor.setState(presets['Cross']);
 		});
 
@@ -1017,13 +1009,13 @@ import { tools } from "./tools.js";
 
 	var twophase = execMain(function() {
 		var isSolving = 0; //0 - idle, 1 - single, 2 - batch
-		var selectMode = $('<select style="font-size:0.75em;">');
-		var solveButton = $('<input type="button" value="Solve!" style="font-size:0.75em;">');
-		var resultText = $('<textarea rows="8" cols="30" style="font-size:0.75em;">');
+		var selectMode = create('select', { style: 'font-size:0.75em;' },
+			create('option', { value: 'single', textContent: 'Single' }),
+			create('option', { value: 'batch', textContent: 'Batch' }));
+		var solveButton = create('input', { type: 'button', value: 'Solve!', style: 'font-size:0.75em;', onclick: toggleSolve });
+		var resultText = create('textarea', { rows: 8, cols: 30, style: 'font-size:0.75em;' });
 		var resultArr = [];
-		var canvas, ctx;
 		var solvedState = mathlib.SOLVED_FACELET;
-		var selColor = '-';
 
 		var search = new min2phase.Search();
 		var startTime = 0;
@@ -1036,20 +1028,20 @@ import { tools } from "./tools.js";
 			var ret = search.next(1000, 0);
 			var curStatus = resultArr.length + ' sol(s), @' + ~~((+new Date - startTime) / 1000) + 's|' + search.length1 + 'f';
 			if (ret.startsWith('Error 7')) {
-				resultText.html(resultArr.join('\n') + '\n' + curStatus + '*');
+				resultText.value = resultArr.join('\n') + '\n' + curStatus + '*';
 				solveTid = 0;
 				return;
 			} else if (!ret.startsWith('Error')) {
 				resultArr.push(ret.replace(/ +/g, ' ') + ' (' + ~~(ret.length / 3) + 'f)');
 			}
-			resultText.html(resultArr.join('\n') + '\n' + curStatus);
+			resultText.value = resultArr.join('\n') + '\n' + curStatus;
 			if (isSolving == 1) {
 				if (ret) {
 					solveTid = 0;
 					return;
 				}
 			} else {
-				resultText[0].scrollTop = resultText[0].scrollHeight;
+				resultText.scrollTop = resultText.scrollHeight;
 			}
 			solveTid = setTimeout(searchThread, 1);
 		}
@@ -1070,12 +1062,12 @@ import { tools } from "./tools.js";
 
 		function toggleSolve() {
 			if (isSolving == 0) {
-				solveButton.val('Stop!');
-				selectMode.prop('disabled', true);
-				isSolving = selectMode.val() == 'batch' ? 2 : 1;
+				solveButton.value = 'Stop!';
+				selectMode.disabled = true;
+				isSolving = selectMode.value == 'batch' ? 2 : 1;
 			} else {
-				solveButton.val('Solve!');
-				selectMode.prop('disabled', false);
+				solveButton.value = 'Solve!';
+				selectMode.disabled = false;
 				isSolving = 0;
 			}
 			kernel.blur();
@@ -1091,15 +1083,10 @@ import { tools } from "./tools.js";
 				curScramble[i] = "URFDLB".charAt(curScramble[i][0]) + " 2'".charAt(curScramble[i][2] - 1);
 			}
 			sol = [];
-			span.empty().append($('<table class="table">').append(
-				$('<tr>').append(
-					$('<td style="padding:0;">').append(
-						selectMode,
-						solveButton.reclk(toggleSolve)),
-				),
-				$('<tr>').append(
-					$('<td>').append(resultText.empty())
-				)
+			resultText.value = '';
+			span.replaceChildren(create('table', { className: 'table' },
+				create('tr', {}, create('td', { style: 'padding:0;' }, selectMode, solveButton)),
+				create('tr', {}, create('td', {}, resultText))
 			));
 
 			if (isSolving) {
@@ -1111,16 +1098,6 @@ import { tools } from "./tools.js";
 			}
 		}
 
-		$(function() {
-			canvas = $('<canvas>');
-			if (!canvas[0].getContext) {
-				return;
-			}
-			ctx = canvas[0].getContext('2d');
-			selectMode.append($('<option>').val('single').html('Single'));
-			selectMode.append($('<option>').val('batch').html('Batch'));
-		});
-
 		return execFunc;
 	});
 
@@ -1129,8 +1106,8 @@ import { tools } from "./tools.js";
 			if (!fdiv) {
 				return;
 			}
-			fdiv.empty();
-			var span = $('<span class="sol"/>');
+			fdiv.replaceChildren();
+			var span = create('span', { className: 'sol' });
 			var scramble = tools.getCurScramble();
 			curScrambleStr = scramble[1];
 			if (type == '222face' && tools.isPuzzle('222')) {
@@ -1150,13 +1127,13 @@ import { tools } from "./tools.js";
 			} else if (type == 'pyrt' && tools.isPuzzle('pyr')) {
 				pyraCube(scramble[1], span, pyraCube.TOP);
 			} else {
-				fdiv.html(IMAGE_UNAVAILABLE);
+				fdiv.innerHTML = IMAGE_UNAVAILABLE;
 				return;
 			}
 			fdiv.append(span);
 		}
 
-		$(function() {
+		whenLoaded(function() {
 			tools.regTool('222face', TOOLS_SOLVERS + '>' + TOOLS_222FACE, execFunc.bind(null, '222face'));
 			tools.regTool('333cf', TOOLS_SOLVERS + '>Cross + F2L', execFunc.bind(null, '333cf'));
 			tools.regTool('333roux', TOOLS_SOLVERS + '>' + TOOLS_333ROUX, execFunc.bind(null, '333roux'));

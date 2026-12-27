@@ -2,19 +2,20 @@ import { DEBUG, execMain } from "./lib/utillib.js";
 import { late } from "./lib/late.js";
 import { getProp, getSProps, loadProps, regProp, saveProps, setProp, setSProps } from "./ui/settings";
 import { pushSignal, regListener } from "./ui/signals";
+import { nearColor } from "./lib/drawing.js";
+import { clearHash, create, fade, fingerprint, getStorage, setShown, setStorage, showAlert, waitUser, whenLoaded } from "./lib/page";
 
 export var kernel = execMain(function() {
-	$.ajaxSetup({'cache':true});
+	var temp = create('div', { style: 'visibility: hidden' });
+	var wndCtn = create('div', { id: 'wndctn' });
+	var root = document.documentElement;
 
-	var temp = $('<div />').css('visibility', 'hidden');
-	var wndCtn = $('<div id="wndctn" />');
-
-	$(function() {
+	whenLoaded(function() {
 		loadProps();
 		regListener('property', 'property', saveProps);
 	});
 
-	$(function() {
+	whenLoaded(function() {
 		regProp('kernel', 'showad', 0, PROPERTY_SHOWAD, [true]);
 	});
 
@@ -22,32 +23,34 @@ export var kernel = execMain(function() {
 
 		var modules = {};//{module: {button: enable/disable, div: divObj, auto: autohide/none}}
 		var isHide = false;
-		var leftbar = $('#leftbar');
+		var leftbar = document.getElementById('leftbar');
 
-		function addButton(module, button, callback, index) {
-			leftbar.children('.c' + index).click(callback).find('span:first').html(button);
+		function setButton(index, label, onclick) {
+			var button = leftbar.querySelector(':scope > .c' + index);
+			button.querySelector('span').innerHTML = label;
+			button.addEventListener('click', onclick);
+			return button;
 		}
 
-		function windowClick() {
-			var mybutton = $(this);
-			var module = mybutton.data('module');
-			if (modules[module].button) {//enable
-				mybutton.removeClass("enable");
-				if (!isHide || !modules[module].auto) {
-					modules[module].div.stop(true, true).fadeOut(200, (function(module) {
-						return function() {pushSignal('button', [module, false]);};
-					})(module));
+		function addButton(module, label, callback, index) {
+			setButton(index, label, callback);
+		}
+
+		function toggleWindow(module, button) {
+			var { div, auto, button: wasEnabled } = modules[module];
+			button.classList.toggle('enable', !wasEnabled);
+			if (wasEnabled) {
+				if (!isHide || !auto) {
+					fade(div, 0, 200, () => pushSignal('button', [module, false]));
 				}
 			} else {
-				mybutton.addClass("enable");
 				pushSignal('button', [module, true]);
-				modules[module].div.stop(true, true).fadeIn(200);
-				if (isHide && modules[module].auto) {
-					modules[module].div.hide();
+				if (!isHide || !auto) {
+					fade(div, 1, 200);
 				}
 			}
-			modules[module].button = !modules[module].button;
-			setProp(module, modules[module].button);
+			modules[module].button = !wasEnabled;
+			setProp(module, !wasEnabled);
 		}
 
 		var hideMap = {
@@ -56,66 +59,42 @@ export var kernel = execMain(function() {
 			'stats': 'statHide'
 		};
 
-		function toggleHide() {
-			var data = $(this).attr('data');
-			setProp(data, !getProp(data, false));
-		}
-
-		function addWindow(module, button, div, enable, auto, index) {
-			div.appendTo(wndCtn);
-			div.addClass("mywindow");
-			div.append($('<span class="chide" data="' + hideMap[module] + '"></span>').click(toggleHide));
+		function addWindow(module, label, div, enable, auto, index) {
+			var hideProp = hideMap[module];
+			div.append(create('span', {
+				className: 'chide',
+				onclick: () => setProp(hideProp, !getProp(hideProp, false))
+			}));
+			div.classList.add('mywindow');
+			wndCtn.append(div);
 			enable = getProp(module, enable);
-			leftbar.children('.c' + index).addClass(enable ? "enable" : "").data('module', module).click(windowClick).find('span:first').html(button);
+			var button = setButton(index, label, () => toggleWindow(module, button));
+			button.classList.toggle('enable', enable);
 			modules[module] = {button: enable, div: div, auto: auto};
-			enable ? div.show() : div.hide();
+			setShown(div, enable);
 			pushSignal('button', [module, enable]);
 		}
 
-		function hide() {
-			if (isHide) {
+		function setAutoShow(visible) {
+			if (isHide == !visible) {
 				return;
 			}
-			isHide = true;
+			isHide = !visible;
 			toggleLeftBar();
 			for (var module in modules) {
 				if (modules[module].auto && modules[module].button) {
-					modules[module].div.stop(true, true).fadeOut(100);
+					fade(modules[module].div, visible ? 1 : 0, 100);
 				}
 			}
-			pushSignal('ashow', false);
-		}
-
-		function show() {
-			if (!isHide) {
-				return;
-			}
-			isHide = false;
-			toggleLeftBar();
-			for (var module in modules) {
-				if (modules[module].auto && modules[module].button) {
-					modules[module].div.stop(true, true).fadeIn(100);
-				}
-			}
-			pushSignal('ashow', true);
+			pushSignal('ashow', visible);
 		}
 
 		function toggleLeftBar(show) {
-			var avail = false;
-			for (var module in modules) {
-				if (modules[module].button) {
-					avail = true;
-					break;
-				}
-			}
-			if (avail && !isHide || show || $.fx.off) {
-				leftbar.stop(true, true).fadeTo(200, 1);
-			} else {
-				leftbar.stop(true, true).fadeTo(200, 0.01);
-			}
+			var avail = Object.values(modules).some(({ button }) => button);
+			fade(leftbar, avail && !isHide || show ? 1 : 0.01, 200);
 		}
 
-		var colorTag = $('<style>').appendTo('head');
+		var colorTag = document.head.appendChild(create('style'));
 
 		var csstmp =
 			"html,body,textarea,#leftbar{color:?;background-color:?}" +
@@ -161,21 +140,21 @@ export var kernel = execMain(function() {
 				value += "#f40";
 			}
 			for (var i = 0; i < 8; i++) {
-				cur_color[i] = $.nearColor(value.substr(i * 4, 4));
+				cur_color[i] = nearColor(value.substr(i * 4, 4));
 			}
-			setProp('col-font', $.nearColor(cur_color[0], 0, true));
-			setProp('col-back', $.nearColor(cur_color[1], 0, true));
-			setProp('col-board', $.nearColor(cur_color[2], 0, true));
-			setProp('col-button', $.nearColor(cur_color[3], 0, true));
-			setProp('col-link', $.nearColor(cur_color[4], 0, true));
-			setProp('col-logo', $.nearColor(cur_color[5], 0, true));
-			setProp('col-logoback', $.nearColor(cur_color[6], 0, true));
-			setProp('col-pbs', $.nearColor(cur_color[7], 0, true));
+			setProp('col-font', nearColor(cur_color[0], 0, true));
+			setProp('col-back', nearColor(cur_color[1], 0, true));
+			setProp('col-board', nearColor(cur_color[2], 0, true));
+			setProp('col-button', nearColor(cur_color[3], 0, true));
+			setProp('col-link', nearColor(cur_color[4], 0, true));
+			setProp('col-logo', nearColor(cur_color[5], 0, true));
+			setProp('col-logoback', nearColor(cur_color[6], 0, true));
+			setProp('col-pbs', nearColor(cur_color[7], 0, true));
 			releaseColor();
 		}
 
 		function setColor(idx, val) {
-			val = $.nearColor(val);
+			val = nearColor(val);
 			if (cur_color[idx] == val) {
 				return;
 			}
@@ -186,16 +165,12 @@ export var kernel = execMain(function() {
 
 		function releaseColor() {
 			var cssval = getProp('uidesign') == 'ns' || getProp('uidesign') == 'mtns' ? csstmp[1] : csstmp[0];
-			var sgn = $.nearColor(cur_color[0]) == '#000' ? -1: 1;
+			var sgn = nearColor(cur_color[0]) == '#000' ? -1: 1;
 			for (var i = 0; i < col_map.length; i++) {
-				var stdcolor = $.nearColor(cur_color[col_map[i] & 0xf], (col_map[i] << 20 >> 24) * sgn);
+				var stdcolor = nearColor(cur_color[col_map[i] & 0xf], (col_map[i] << 20 >> 24) * sgn);
 				cssval = cssval.replace('?', stdcolor);
 			}
-			if (colorTag[0].styleSheet) {
-				colorTag[0].styleSheet.cssText = cssval;
-			} else {
-				colorTag[0].innerHTML = cssval;
-			}
+			colorTag.textContent = cssval;
 		}
 
 		function importColor(val) {
@@ -213,33 +188,15 @@ export var kernel = execMain(function() {
 			return cur_color.join('');
 		}
 
-		var isMobileView = false;
-
 		function updateUIDesign() {
-			$('html').removeClass('mtds cspt');
-			if (getProp('uidesign') == 'mt' || getProp('uidesign') == 'mtns') {
-				$('html').addClass('mtds');
-			} else if (getProp('uidesign') == 'cspt') {
-				$('html').addClass('cspt');
-			}
+			var design = getProp('uidesign');
+			root.classList.toggle('mtds', design == 'mt' || design == 'mtns');
+			root.classList.toggle('cspt', design == 'cspt');
 		}
 
 		function fixOrient() {
-			var width = $(window).width();
-			var height = $(window).height();
 			var view = getProp('view');
-			if (view == 'm') {
-				isMobileView = true;
-			} else if (view == 'd') {
-				isMobileView = false;
-			} else {
-				isMobileView = width / height < 6/5;
-			}
-			if (isMobileView) {
-				$('html').addClass('m');
-			} else {
-				$('html').removeClass('m');
-			}
+			root.classList.toggle('m', view == 'm' || view != 'd' && root.clientWidth / root.clientHeight < 6 / 5);
 		}
 
 		function procSignal(signal, value) {
@@ -252,7 +209,7 @@ export var kernel = execMain(function() {
 						var val = exportColor();
 						var ret = prompt(EXPORT_CODEPROMPT, val);
 						if (ret && ret != val && !importColor(ret)) {
-							$.alert(COLOR_FAIL);
+							showAlert(COLOR_FAIL);
 						}
 						setProp('color', 'u');
 					} else {
@@ -260,11 +217,8 @@ export var kernel = execMain(function() {
 					}
 					break;
 				case 'font':
-					if (value[1] == 'r') {
-						$('#container, #multiphase').css('font-family', ['lcd', 'lcd2', 'lcd3', 'lcd4', 'lcd5'][~~(Math.random() * 5)]);
-					} else {
-						$('#container, #multiphase').css('font-family', value[1]);
-					}
+					var font = value[1] == 'r' ? ['lcd', 'lcd2', 'lcd3', 'lcd4', 'lcd5'][~~(Math.random() * 5)] : value[1];
+					document.querySelectorAll('#container, #multiphase').forEach((cell) => cell.style.fontFamily = font);
 					break;
 				case 'col-font':
 				case 'col-back':
@@ -277,8 +231,9 @@ export var kernel = execMain(function() {
 					setColor(col_props.indexOf(value[0].substring(4, value[0].length)), value[1]);
 					break;
 				case 'zoom':
-					$('html').removeClass('p70 p80 p90 p100 p110 p125 p150').addClass('p' + ~~(value[1] * 100));
-					$(window).trigger('resize');
+					root.classList.remove('p70', 'p80', 'p90', 'p100', 'p110', 'p125', 'p150');
+					root.classList.add('p' + ~~(value[1] * 100));
+					window.dispatchEvent(new Event('resize'));
 					updateUIDesign();
 				case 'view':
 					fixOrient();
@@ -303,24 +258,20 @@ export var kernel = execMain(function() {
 
 		function setWndFixed(module, fixed) {
 			if (!modules[module]) {
-				$(setWndFixed.bind(undefined, module, fixed));
+				whenLoaded(setWndFixed.bind(undefined, module, fixed));
 				return;
 			}
-			if (fixed) {
-				modules[module].div.addClass('fixed');
-			} else {
-				modules[module].div.removeClass('fixed');
-			}
+			modules[module].div.classList.toggle('fixed', fixed);
 		}
 
 		function hashChange() {
 			if (importColor(window.location.hash)) {
 				setProp('color', 'u');
-				$.clearHash();
+				clearHash();
 			}
 		}
 
-		$(function() {
+		whenLoaded(function() {
 			regListener('ui', 'property', procSignal, /^(?:color|font|col-.+|zoom|view|uidesign|wnd(?:Scr|Stat|Tool))/);
 			regProp('ui', 'zoom', 1, ZOOM_LANG, ['1', ['0.7', '0.8', '0.9', '1', '1.1', '1.25', '1.5'], ['70%', '80%', '90%', '100%', '110%', '125%', '150%']], 1);
 			regProp('ui', 'font', 1, PROPERTY_FONT, ['lcd', ['r', 'Arial', 'lcd', 'lcd2', 'lcd3', 'lcd4', 'lcd5', 'Roboto'], PROPERTY_FONT_STR.split('|').concat('Roboto')]);
@@ -352,14 +303,12 @@ export var kernel = execMain(function() {
 			regProp('ui', 'wndStat', 1, PROPERTY_WNDSTAT, ['n', ['n', 'f'], PROPERTY_WND_STR.split('|')]);
 			regProp('ui', 'wndTool', 1, PROPERTY_WNDTOOL, ['n', ['n', 'f'], PROPERTY_WND_STR.split('|')]);
 
-			leftbar.appendTo(wndCtn).mouseenter(function() {
-				toggleLeftBar(true);
-			}).mouseleave(function() {
-				toggleLeftBar();
-			});//.delay(3000).fadeTo(100, 0.1);
+			wndCtn.append(leftbar);
+			leftbar.addEventListener('mouseenter', () => toggleLeftBar(true));
+			leftbar.addEventListener('mouseleave', () => toggleLeftBar());
 			setTimeout(toggleLeftBar, 3000);
-			$(window).resize(fixOrient);
-			$(window).bind('hashchange', hashChange);
+			window.addEventListener('resize', fixOrient);
+			window.addEventListener('hashchange', hashChange);
 			hashChange();
 			if (location.protocol != 'https:') {
 				document.title = '[UNSAFE] ' + document.title;
@@ -389,18 +338,11 @@ export var kernel = execMain(function() {
 			isDialogShown: (name) => late.dialog.isShown(name),
 			exportColor: exportColor,
 			setAutoShow: function(visible) {
-				visible = visible || !getProp('ahide');
-				if (visible) {
-					show();
-				} else {
-					hide();
-				}
+				visible = !!visible || !getProp('ahide');
+				setAutoShow(visible);
 				late.timer.showAvgDiv(visible);
 			},
-			hide: hide,
-			show: show,
-			isPop: () => late.dialog.isOpen(),
-			toggleLeftBar: toggleLeftBar
+			isPop: () => late.dialog.isOpen()
 		};
 	})();
 
@@ -419,7 +361,7 @@ export var kernel = execMain(function() {
 
 		function procOnVal(data, val, func) {
 			for (var idx1 = 0; idx1 < data.length; idx1++) {
-				if (!$.isArray(data[idx1][1])) {
+				if (!Array.isArray(data[idx1][1])) {
 					if (data[idx1][1] == val) {
 						func(idx1, null);
 						return;
@@ -435,24 +377,22 @@ export var kernel = execMain(function() {
 			}
 		}
 
+		var createOption = ([label, value]) => create('option', { innerHTML: label, value: value ?? '' });
+
 		var _ = TwoLvMenu.prototype;
 
 		_.loadSelect2 = function(idx2) {
 			refocus();
 			idx2 = idx2 || 0;
-			var idx1 = ~~this.select1.prop('selectedIndex');
+			var idx1 = this.select1.selectedIndex;
 			var data2 = (this.data[idx1] || [])[1];
-			this.select2.empty();
-			if (!$.isArray(data2)) { // no 2-level data
-				this.select1.removeClass('twolv1');
-				this.select2.hide().removeClass('twolv2');
-			} else {
-				this.select1.addClass('twolv1');
-				this.select2.show().addClass('twolv2');
-				for (var i = 0; i < data2.length; i++) {
-					this.select2.append($('<option>').html(data2[i][0]).val(data2[i][1]));
-				}
-				this.select2.prop('selectedIndex', idx2);
+			var isTwoLevel = Array.isArray(data2);
+			this.select1.classList.toggle('twolv1', isTwoLevel);
+			this.select2.classList.toggle('twolv2', isTwoLevel);
+			setShown(this.select2, isTwoLevel);
+			this.select2.replaceChildren(...(isTwoLevel ? data2 : []).map(createOption));
+			if (isTwoLevel) {
+				this.select2.selectedIndex = idx2;
 			}
 			this.onSelect2Change();
 		};
@@ -466,12 +406,12 @@ export var kernel = execMain(function() {
 		};
 
 		_.getSelIdx = function() {
-			var idx1 = ~~this.select1.prop('selectedIndex');
+			var idx1 = this.select1.selectedIndex;
 			var data2 = (this.data[idx1] || [])[1];
-			if (!$.isArray(data2)) {
+			if (!Array.isArray(data2)) {
 				return [idx1];
 			}
-			var idx2 = ~~this.select2.prop('selectedIndex');
+			var idx2 = this.select2.selectedIndex;
 			return [idx1, idx2];
 		};
 
@@ -483,14 +423,13 @@ export var kernel = execMain(function() {
 
 		_.reset = function(val) {
 			val = val || this.getSelected();
-			this.select1.empty();
-			for (var i = 0; i < this.data.length; i++) {
-				this.select1.append($('<option>').html(this.data[i][0]).val(
-					$.isArray(this.data[i][1]) ? i : this.data[i][1]
-				).attr('disabled', /===/.exec(this.data[i][0]) ? true : false));
-			}
-			this.select1.rechg(this.onSelect1Change.bind(this));
-			this.select2.rechg(this.onSelect2Change.bind(this));
+			this.select1.replaceChildren(...this.data.map(([label, value], i) => {
+				var option = createOption([label, Array.isArray(value) ? i : value]);
+				option.disabled = /===/.test(label);
+				return option;
+			}));
+			this.select1.onchange = () => this.onSelect1Change();
+			this.select2.onchange = () => this.onSelect2Change();
 			if (val) {
 				this.loadVal(val);
 			}
@@ -500,7 +439,7 @@ export var kernel = execMain(function() {
 			var callback = this.callback;
 			this.callback = null; // disable callback
 			procOnVal(this.data, val, (idx1, idx2) => {
-				this.select1.prop('selectedIndex', idx1);
+				this.select1.selectedIndex = idx1;
 				this.loadSelect2(idx2);
 			});
 			this.callback = callback;
@@ -534,18 +473,16 @@ export var kernel = execMain(function() {
 		var img;
 		var lastidx = 0;
 		var urlre = /^((http|https|ftp):\/\/)?(\w(\:\w)?@)?([0-9a-z_-]+\.)*?([a-z0-9-]+\.[a-z]{2,6}(\.[a-z]{2})?(\:[0-9]{2,6})?)((\/[^?#<>\/\\*":]*)+(\?[^#]*)?(#.*)?)?$/i;
-		var uploadImageFile = $('<input type="file" id="imgfile" accept="image/*"/>');
+		var uploadImageFile = create('input', { type: 'file', id: 'imgfile', accept: 'image/*' });
 
 		function procSignal(signal, value) {
 			if (value[0] == "bgImgO") {
-				img.stop(true, true).fadeTo(0, value[1]/100);
+				img.style.opacity = value[1] / 100;
 			} else if (value[0] == "bgImgS") {
+				setShown(img, value[1] != 'n');
 				if (value[1] == 'n') {
-					img.hide();
 					lastidx = 'n';
 					return;
-				} else {
-					img.show();
 				}
 
 				if (value[1] == 'u') {
@@ -553,44 +490,44 @@ export var kernel = execMain(function() {
 						var input = prompt(BGIMAGE_URL, src);
 						if (urlre.exec(input) && input.length < 2048) {
 							src = input;
-							img.attr("src", src);
+							img.src = src;
 							setProp('bgImgSrc', src);
 						} else {
-							$.alert(BGIMAGE_INVALID);
+							showAlert(BGIMAGE_INVALID);
 							setProp('bgImgS', lastidx);
 						}
 					} else {
 						src = getProp('bgImgSrc', src);
-						img.attr("src", src);
+						img.src = src;
 					}
 				} else if (value[1] == 'f') {
 					late.storage.getKey("bgImgFile").then(function(file) {
 						if (file) {
-							img.attr("src", URL.createObjectURL(file));
+							img.src = URL.createObjectURL(file);
 						} else if (value[2] != 'modify') {
 							setProp('bgImgS', 'n');
 						}
 					});
 					if (value[2] == 'modify') {
-						uploadImageFile.rechg(function() {
-							if (!uploadImageFile[0].files.length) {
+						uploadImageFile.onchange = function() {
+							if (!uploadImageFile.files.length) {
 								return;
 							}
-							var file = uploadImageFile[0].files[0];
-							img.attr("src", URL.createObjectURL(file));
+							var file = uploadImageFile.files[0];
+							img.src = URL.createObjectURL(file);
 							late.storage.setKey("bgImgFile", file);
-						});
+						};
 						uploadImageFile.click();
 					}
 				} else {
 					lastidx = value[1];
-					img.attr("src", images[value[1]]);
+					img.src = images[value[1]];
 				}
 			}
 		}
 
-		$(function() {
-			img = $('#bgImage');
+		whenLoaded(function() {
+			img = document.getElementById('bgImage');
 			regListener('bgImage', 'property', procSignal, /^bgImg[OS]$/);
 			regProp('ui', 'bgImgO', 2, BGIMAGE_OPACITY, [25, 0, 100]);
 			regProp('ui', 'bgImgS', 1, BGIMAGE_IMAGE, ['n', ['n', 'u', 0, 1, 2, 'f'], BGIMAGE_IMAGE_STR.split('|').slice(0, -1).concat(1, 2, 3, 'upload')]);
@@ -635,103 +572,82 @@ export var kernel = execMain(function() {
 
 	var keyback = true;
 
-	$(function() {
+	whenLoaded(function() {
 		regProp('kernel', 'useMilli', 0, PROPERTY_USEMILLI, [false], 1);
 		regProp('kernel', 'timeFormat', 1, PROPERTY_FORMAT, ['h', ['h', 'm', 's'], ['hh:mm:ss.XX(X)', 'mm:ss.XX(X)', 'ss.XX(X)']], 1);
-		temp.appendTo('body');
-		wndCtn.appendTo('body');
+		document.body.append(temp, wndCtn);
 
-		$(document).keydown(function(e) {
-			$.waitUser.call();
-			keyback = true;
-			pushSignal('keydown', e);
-			late.timer.onkeydown(e);
-			return keyback;
-		});
-		$(document).keyup(function(e) {
-			keyback = true;
-			pushSignal('keyup', e);
-			late.timer.onkeyup(e);
-			return keyback;
-		});
+		function onKey(signal, callback) {
+			document.addEventListener(signal, function(e) {
+				keyback = true;
+				pushSignal(signal, e);
+				callback(e);
+				if (!keyback) {
+					e.preventDefault();
+					e.stopPropagation();
+				}
+			});
+		}
+		document.addEventListener('keydown', waitUser.call);
+		onKey('keydown', (e) => late.timer.onkeydown(e));
+		onKey('keyup', (e) => late.timer.onkeyup(e));
 
-		$('#container').bind('touchstart', function(e) {
-			$.waitUser.call();
-			if ($(e.target).is('.click')) {
+		var container = document.getElementById('container');
+		container.addEventListener('touchstart', function(e) {
+			waitUser.call();
+			if (e.target.matches('.click')) {
 				return;
 			}
 			late.shortcuts.onTouchStart(e);
 			refocus();
 			late.timer.onkeydown({which: 32});
-			e.preventDefault && e.preventDefault();
+			e.preventDefault();
 		});
-		$('#container').bind('touchmove', function(e) {
-			late.shortcuts.onTouchMove(e);
-		});
-		$('#container').bind('touchend', function(e) {
+		container.addEventListener('touchmove', (e) => late.shortcuts.onTouchMove(e));
+		container.addEventListener('touchend', function(e) {
 			late.shortcuts.onTouchEnd(e);
-			if ($(e.target).is('.click')) {
+			if (e.target.matches('.click')) {
 				return;
 			}
 			refocus();
 			late.timer.onkeyup({which: 32});
-			e.preventDefault && e.preventDefault();
+			e.preventDefault();
 		});
-		$('#container').bind('touch', function(e){
-			if ($(e.target).is('.click')) {
-				return;
-			}
-			e.preventDefault && e.preventDefault();
-		});
-		$('#touch').remove();
 
 		/**
 		 * ontouch events might not work on microsoft surface pad or laptop,
 		 * so we add the mouse timer function to support such devices.
 		 */
 		var isValidDown = false;
-		$('#container').mousedown(function(e) {
-			$.waitUser.call();
-			if ($(e.target).is('.click')) {
+		container.addEventListener('mousedown', function(e) {
+			waitUser.call();
+			if (e.target.matches('.click')) {
 				return;
 			}
 			if (e.which == 1 && getProp('useMouse')) { //left button only
 				isValidDown = true;
 				late.shortcuts.onTouchStart(e);
 				late.timer.onkeydown({which: 32});
-				e.preventDefault && e.preventDefault();
+				e.preventDefault();
 			}
 		});
-		$('body').mousemove(function(e) {
+		document.body.addEventListener('mousemove', function(e) {
 			if (e.which == 1 && isValidDown && getProp('useMouse')) {
 				late.shortcuts.onTouchMove(e);
 			}
 		});
-		$('body').mouseup(function(e) {
+		document.body.addEventListener('mouseup', function(e) {
 			if (e.which == 1 && isValidDown && getProp('useMouse')) {
 				late.shortcuts.onTouchEnd(e);
 				late.timer.onkeyup({which: 32});
-				e.preventDefault && e.preventDefault();
+				e.preventDefault();
 				isValidDown = false;
 			}
 		});
 
 		try {
-			document.cookie = "fp=" + $.fingerprint() + "; expires=Fri, 31 Dec 9999 23:59:59 GMT; path=/";
+			document.cookie = "fp=" + fingerprint() + "; expires=Fri, 31 Dec 9999 23:59:59 GMT; path=/";
 		} catch (e) {}
-
-		// var externJS = $.urlParam('extjs');
-		// if (externJS) {
-		// 	externJS = JSON.parse(decodeURIComponent(externJS));
-		// 	var prev_val = getProp('extjs');
-		// 	if (externJS == prev_val || confirm('You are loading external JS file(s), are you sure? (Press CANCEL if you do not know what it means)')) {
-		// 		setProp('extjs', externJS);
-		// 		for (var i = 0; i < externJS.length; i++) {
-		// 			var url = externJS[i];
-		// 			$.getScript(url);
-		// 		}
-		// 	}
-		// }
 	});
 
 	function cleanLocalStorage() {
@@ -739,10 +655,10 @@ export var kernel = execMain(function() {
 
 		for (var i = 0; i < validKeys.length; i++) {
 			try {
-				var val = $.getStorage(validKeys[i], undefined, true) || '{}';
+				var val = getStorage(validKeys[i], undefined, true) || '{}';
 				JSON.parse(val);
 			} catch (err) {
-				$.setStorage(validKeys[i], undefined);
+				setStorage(validKeys[i], undefined);
 			}
 		}
 
@@ -758,12 +674,12 @@ export var kernel = execMain(function() {
 				}
 			}
 			for (var i = 0; i < removeItems.length; i++) {
-				$.setStorage(removeItems[i], undefined);
+				setStorage(removeItems[i], undefined);
 			}
 		} catch (err) {}
 	}
 
-	$(cleanLocalStorage);
+	whenLoaded(cleanLocalStorage);
 
 	function round(val) {
 		if (val <= 0) {

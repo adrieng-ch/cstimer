@@ -1,4 +1,4 @@
-import { DEBUG } from "./utillib.js";
+import { DEBUG, getNow } from "./utillib.js";
 import { mathlib } from "./mathlib.js";
 
 export var grouplib = (function (rn) {
@@ -865,12 +865,12 @@ export var grouplib = (function (rn) {
         }
         DissectionSolve(perm, minl, maxl, permCtx, solCallback) {
             permCtx = permCtx || {};
-            var tt = $.now();
+            var tt = getNow();
             this.initTables();
             DEBUG &&
                 console.log(
                     "[Subgroup Solver] finished init tables, tt=",
-                    $.now() - tt,
+                    getNow() - tt,
                 );
             if (this.sgsG.isMember(perm) < 0) {
                 console.log("[Subgroup Solver] NOT A MEMBER OF G");
@@ -900,7 +900,7 @@ export var grouplib = (function (rn) {
                     "[Subgroup Solver] finish init searching, prun value:",
                     prunTable1[0][pidx],
                     "tt=",
-                    $.now() - tt,
+                    getNow() - tt,
                 );
             for (
                 var depth = Math.max(minl, prunTable1[0][pidx]);
@@ -950,7 +950,7 @@ export var grouplib = (function (rn) {
                             "node(s) checked at",
                             depth,
                             "tt=",
-                            $.now() - tt,
+                            getNow() - tt,
                         );
                     if (ret) {
                         return ret;
@@ -1112,7 +1112,7 @@ export var grouplib = (function (rn) {
                         "node(s) checked at",
                         depth,
                         "tt=",
-                        $.now() - tt,
+                        getNow() - tt,
                     );
                 if (ret) {
                     break;

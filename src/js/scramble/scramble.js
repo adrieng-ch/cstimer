@@ -3,6 +3,8 @@ import { mathlib } from "../lib/mathlib.js";
 import { kernel } from "../kernel.js";
 import { logohint } from "../logohint.js";
 import { late } from "../lib/late.js";
+import { download } from "../ui/download";
+import { contentWidth, copyText, create, getStorage, setShown, setStorage, whenLoaded } from "../lib/page";
 
 export var scrMgr = (function (rn, rndEl) {
     function mega(turns, suffixes, length) {
@@ -52,13 +54,13 @@ export var scrMgr = (function (rn, rndEl) {
      */
     function regScrambler(type, callback, names_and_probs) {
         DEBUG && console.log("[regscr]", type);
-        if ($.isArray(type)) {
+        if (Array.isArray(type)) {
             for (var i = 0; i < type.length; i++) {
                 scramblers[type[i]] = callback;
             }
         } else {
             scramblers[type] = callback;
-            if ($.isArray(names_and_probs)) {
+            if (Array.isArray(names_and_probs)) {
                 extra[type] = function (ret, idx) {
                     return ret[idx];
                 }.bind(null, names_and_probs);
@@ -237,9 +239,7 @@ export var scramble =
             var scramblers = scrMgr.scramblers;
             var getExtra = scrMgr.getExtra;
 
-            var div = $('<div id="scrambleDiv"/>');
-            var title = $("<div />").addClass("title");
-            var selects = [$("<select />"), $("<select />")];
+            var selects = [create("select"), create("select")];
             var menu = new kernel.TwoLvMenu(
                 scrdata,
                 loadScrOptsAndGen,
@@ -247,15 +247,13 @@ export var scramble =
                 selects[1],
                 "333",
             );
-            var scrOpt = $('<input type="button" class="icon">').val("\ue994");
-            var scrOptDiv = $("<div>");
-            var scrFltDiv = $('<div class="sflt">');
-            var scrFltSelAll = $('<input type="button">').val(SCROPT_BTNALL);
-            var scrFltSelNon = $('<input type="button">').val(SCROPT_BTNNONE);
-            var scrLen = $('<input type="text" maxlength="3">');
-            var scrHelp = $("<span>");
-            var sdiv = $("<div>");
-            var ssdiv = $('<div id="scrambleTxt"/>');
+            var scrOpt = create("input", { type: "button", className: "icon", value: "\ue994", onclick: showScrOpt });
+            var scrFltDiv = create("div", { className: "sflt" });
+            var scrLen = create("input", { type: "text", maxLength: 3, onchange: genScramble });
+            var scrHelp = create("span");
+            var scrOptDiv = create("div", {}, create("div", {}, SCRAMBLE_LENGTH + ": ", scrLen), scrHelp, scrFltDiv);
+            var sdiv = create("div");
+            var ssdiv = create("div", { id: "scrambleTxt", onclick: procScrambleClick }, sdiv);
             var alias = {
                 "333oh": "333",
                 "333ft": "333",
@@ -272,7 +270,7 @@ export var scramble =
             function genScramble() {
                 kernel.blur();
                 kernel.pushSignal("scrambling", type);
-                sdiv.html(SCRAMBLE_SCRAMBLING + "...");
+                sdiv.innerHTML = SCRAMBLE_SCRAMBLING + "...";
                 typeExIn =
                     !type || /^(remote|input$)/.exec(type) ? typeExIn : type;
                 if (!isDisplayLast) {
@@ -282,16 +280,16 @@ export var scramble =
                 }
                 isDisplayLast = false;
                 if (lastscramble) {
-                    lastClick.addClass("click").reclk(procLastClick);
+                    enableLast(true);
                 }
 
                 type = menu.getSelected() || "333";
-                len = ~~scrLen.val();
+                len = ~~scrLen.value;
                 if (lasttype != type) {
                     kernel.setProp("scrType", type);
                 }
                 scramble = "";
-                requestAnimFrame(doScrambleIt);
+                requestAnimationFrame(doScrambleIt);
             }
 
             var type,
@@ -303,16 +301,28 @@ export var scramble =
             var neutLevel = 0;
             var typeExIn = "333";
             var isDisplayLast = false;
-            var lastClick = $("<span />").html(SCRAMBLE_LAST);
-            var nextClick = $("<span />")
-                .addClass("click")
-                .html(SCRAMBLE_NEXT)
-                .click(procNextClick);
+            var lastClick = create("span", { innerHTML: SCRAMBLE_LAST });
+            var nextClick = create("span", { className: "click", innerHTML: SCRAMBLE_NEXT, onclick: procNextClick });
+
+            function enableLast(isEnabled) {
+                lastClick.classList.toggle("click", isEnabled);
+                lastClick.onclick = isEnabled ? procLastClick : null;
+            }
+
+            var title = create(
+                "div",
+                { className: "title" },
+                create("nobr", {}, selects[0], " ", selects[1], " ", scrOpt),
+                " ",
+                create("wbr"),
+                create("nobr", {}, lastClick, "/", nextClick, " ", SCRAMBLE_SCRAMBLE),
+            );
+            var div = create("div", { id: "scrambleDiv" }, title, ssdiv);
 
             function procLastClick() {
                 isDisplayLast = true;
-                sdiv.html(scrStd(lasttype, lastscramble, lastlen, true));
-                lastClick.removeClass("click").unbind("click");
+                sdiv.innerHTML = scrStd(lasttype, lastscramble, lastlen, true);
+                enableLast(false);
                 if (lastscramble != undefined) {
                     kernel.pushSignal(
                         "scrambleX",
@@ -324,8 +334,8 @@ export var scramble =
             function procNextClick() {
                 if (isDisplayLast) {
                     isDisplayLast = false;
-                    sdiv.html(scrStd(type, scramble, len, true));
-                    lastClick.addClass("click").reclk(procLastClick);
+                    sdiv.innerHTML = scrStd(type, scramble, len, true);
+                    enableLast(true);
                     kernel.pushSignal("scrambleX", scrStd(type, scramble, len));
                 } else {
                     genScramble();
@@ -340,8 +350,8 @@ export var scramble =
                 }
                 isDisplayLast = false;
                 scramble = _scramble;
-                sdiv.html(scrStd(type, scramble, len, true));
-                lastClick.addClass("click").reclk(procLastClick);
+                sdiv.innerHTML = scrStd(type, scramble, len, true);
+                enableLast(true);
                 kernel.pushSignal("scrambleX", scrStd(type, scramble, len));
             }
 
@@ -352,7 +362,7 @@ export var scramble =
                 var act = kernel.getProp("scrClk", "n");
                 if (act == "c") {
                     var scrTxt = late.tools.getCurScramble()[1].trim();
-                    $.clipboardCopy(scrTxt).then(
+                    copyText(scrTxt).then(
                         logohint.push.bind(logohint, LGHINT_SCRCOPY),
                         logohint.push.bind(logohint, LGHINT_COPYFAIL),
                     );
@@ -383,7 +393,7 @@ export var scramble =
                               ) / 20,
                           )
                         : 1;
-                    sdiv.css("font-size", fontSize + "em");
+                    sdiv.style.fontSize = fontSize + "em";
                     DEBUG && console.log("[scrFontSize]", fontSize);
                     return scramble
                         .replace(/~/g, "&nbsp;")
@@ -404,7 +414,7 @@ export var scramble =
                 if (scramble) {
                     scrambleOK();
                 } else {
-                    sdiv.html(SCRAMBLE_SCRAMBLING + "... ");
+                    sdiv.innerHTML = SCRAMBLE_SCRAMBLING + "... ";
                 }
             }
 
@@ -451,22 +461,22 @@ export var scramble =
             }
 
             function saveCachedScramble(detailType, scramble) {
-                var cachedScr = $.getStorage("cachedScr", {}) || {};
-                if ($.isArray(cachedScr)) {
+                var cachedScr = getStorage("cachedScr", {}) || {};
+                if (Array.isArray(cachedScr)) {
                     cachedScr = {};
                 }
                 cachedScr[detailType] = scramble;
-                $.setStorage("cachedScr", cachedScr);
+                setStorage("cachedScr", cachedScr);
                 cacheTid = 0;
             }
 
-            $(function () {
+            whenLoaded(function () {
                 if (!late.csTimerWorker || !late.csTimerWorker.getScramble) {
                     return;
                 }
                 var forceCached = ['["444wca",40,null]'];
-                var cachedScr = $.getStorage("cachedScr", {}) || {};
-                if ($.isArray(cachedScr)) {
+                var cachedScr = getStorage("cachedScr", {}) || {};
+                if (Array.isArray(cachedScr)) {
                     cachedScr = {};
                 }
                 for (var i = 0; i < forceCached.length; i++) {
@@ -506,7 +516,7 @@ export var scramble =
                 }
 
                 if (realType in scramblers) {
-                    var cachedScr = $.getStorage("cachedScr", {}) || {};
+                    var cachedScr = getStorage("cachedScr", {}) || {};
                     var detailType = JSON.stringify([
                         realType,
                         len,
@@ -520,7 +530,7 @@ export var scramble =
                     ) {
                         scramble = cachedScr[detailType];
                         delete cachedScr[detailType];
-                        $.setStorage("cachedScr", cachedScr);
+                        setStorage("cachedScr", cachedScr);
                     } else {
                         scramble = scramblers[realType](
                             realType,
@@ -543,12 +553,12 @@ export var scramble =
                     return;
                 }
 
-                requestAnimFrame(doScrambleIt);
+                requestAnimationFrame(doScrambleIt);
             }
 
             function scrambleOK(scrStr) {
                 scramble = (scrStr || scramble).replace(/(\s*)$/, "");
-                sdiv.html(scrStd(type, scramble, len, true));
+                sdiv.innerHTML = scrStd(type, scramble, len, true);
                 kernel.pushSignal("scramble", scrStd(type, scramble, len));
             }
 
@@ -571,7 +581,7 @@ export var scramble =
                                 if (!parseInput(ret)) {
                                     remoteFail();
                                 } else {
-                                    requestAnimFrame(doScrambleIt);
+                                    requestAnimationFrame(doScrambleIt);
                                 }
                             }, remoteFail);
                         }
@@ -583,7 +593,7 @@ export var scramble =
                                 if (!parseInput(ret)) {
                                     remoteFail();
                                 } else {
-                                    requestAnimFrame(doScrambleIt);
+                                    requestAnimationFrame(doScrambleIt);
                                 }
                             }, remoteFail);
                         }
@@ -600,7 +610,7 @@ export var scramble =
                 }
 
                 function parseInput(ret) {
-                    if (!$.isArray(ret)) {
+                    if (!Array.isArray(ret)) {
                         return false;
                     }
                     remoteScramble = ret;
@@ -620,9 +630,6 @@ export var scramble =
                 var puzzleSelect;
 
                 function init() {
-                    inputDiv = $("<table>");
-                    inputText = $('<textarea style="width:100%;height:100%;">');
-                    puzzleSelect = $("<select>");
                     var puzzles = [
                         "333",
                         "222so",
@@ -637,31 +644,25 @@ export var scramble =
                         "ftoso",
                         "sqrs",
                     ];
-                    for (var i = 0; i < puzzles.length; i++) {
-                        puzzleSelect.append(
-                            $("<option>")
-                                .val(puzzles[i])
-                                .html(menu.getValName(puzzles[i])),
-                        );
-                    }
-                    inputDiv.append(
-                        $("<tr height=0%>").append(
-                            $("<td>").append(
-                                SCRAMBLE_INPUTTYPE + ":",
-                                puzzleSelect,
-                            ),
-                        ),
-                        $("<tr height=100%>").append(
-                            $("<td>").append(inputText),
-                        ),
+                    puzzleSelect = create(
+                        "select",
+                        {},
+                        ...puzzles.map((type) => create("option", { value: type, innerHTML: menu.getValName(type) })),
                     );
-                    puzzleSelect.val("333");
+                    inputText = create("textarea", { style: "width:100%;height:100%;" });
+                    var row = (height, ...content) => create("tr", { style: "height:" + height }, create("td", {}, ...content));
+                    inputDiv = create(
+                        "table",
+                        {},
+                        row("0%", SCRAMBLE_INPUTTYPE + ":", puzzleSelect),
+                        row("100%", inputText),
+                    );
                 }
 
                 function next() {
                     if (inputScramble == null) {
-                        inputScramble = $.getStorage("inputScr", []);
-                        if (!$.isArray(inputScramble)) {
+                        inputScramble = getStorage("inputScr", []);
+                        if (!Array.isArray(inputScramble)) {
                             inputScramble = [];
                         }
                     }
@@ -670,9 +671,9 @@ export var scramble =
                         ret = inputScramble.shift();
                     }
                     if (ret) {
-                        $.setStorage("inputScr", [ret].concat(inputScramble));
+                        setStorage("inputScr", [ret].concat(inputScramble));
                     } else {
-                        $.setStorage("inputScr", undefined);
+                        setStorage("inputScr", undefined);
                     }
                     if (ret) {
                         return ret;
@@ -680,7 +681,7 @@ export var scramble =
                     if (!puzzleSelect) {
                         init();
                     }
-                    inputText.val("");
+                    inputText.value = "";
                     kernel.showDialog(
                         [inputDiv, inputOK, inputCancel],
                         "input",
@@ -692,12 +693,12 @@ export var scramble =
                 function clear() {
                     if (inputScramble != null) {
                         inputScramble = [];
-                        $.setStorage("inputScr", undefined);
+                        setStorage("inputScr", undefined);
                     }
                 }
 
                 function inputOK() {
-                    if (!parseInput(inputText.val())) {
+                    if (!parseInput(inputText.value)) {
                         kernel.setProp("scrType", typeExIn);
                     } else {
                         doScrambleIt();
@@ -714,7 +715,7 @@ export var scramble =
                     }
                     inputScramble = [];
                     var inputs = str.split("\n");
-                    var typePrefix = "$T" + puzzleSelect.val() + "$";
+                    var typePrefix = "$T" + puzzleSelect.value + "$";
                     for (var i = 0; i < inputs.length; i++) {
                         var s = inputs[i];
                         if (s.match(/^\s*$/) == null) {
@@ -740,7 +741,7 @@ export var scramble =
                     curData = scrFlt[1] || data;
                 }
                 // console.log(scrFlt, curData);
-                return $.map(data, function (_, i) {
+                return data.map(function (_, i) {
                     return curData[i] ? 1 : 0;
                 });
             }
@@ -748,7 +749,7 @@ export var scramble =
             function updateScrOpt(curType) {
                 var data = getExtra(curType, 0);
                 if (!data) {
-                    scrOpt.val("\ue994");
+                    scrOpt.value = "\ue994";
                     return;
                 }
                 var probs = getExtra(curType, 1);
@@ -758,7 +759,7 @@ export var scramble =
                 for (var i = 0; i < sel.length; i++) {
                     cnt += sel[i];
                 }
-                scrOpt.val(cnt);
+                scrOpt.value = cnt;
             }
 
             function loadScrOpts() {
@@ -772,14 +773,10 @@ export var scramble =
                     idx = [0, 0];
                 }
                 var len = scrdata[idx[0]][1][idx[1]][2];
-                scrLen.val(Math.abs(len));
-                scrLen[0].disabled = len <= 0;
+                scrLen.value = Math.abs(len);
+                scrLen.disabled = len <= 0;
                 var curType = menu.getSelected();
-                if (curType in helpMsg) {
-                    scrHelp.text(helpMsg[curType]).show();
-                } else {
-                    scrHelp.hide();
-                }
+                scrHelp.textContent = helpMsg[curType] || "";
                 var curProbs = getExtra(curType, 1);
                 var defaultFlt =
                     getExtra(curType, 0) &&
@@ -791,8 +788,8 @@ export var scramble =
                         JSON.stringify([curType, defaultFlt]),
                     ),
                 );
-                scrOpt[0].disabled =
-                    scrLen[0].disabled && !getExtra(curType, 0);
+                scrOpt.disabled =
+                    scrLen.disabled && !getExtra(curType, 0);
                 if (scrFlt[0] != curType) {
                     scrFlt = [curType, defaultFlt];
                     kernel.setProp("scrFlt", JSON.stringify(scrFlt), "session");
@@ -806,7 +803,7 @@ export var scramble =
             }
 
             function showScrOpt() {
-                scrFltDiv.empty();
+                scrFltDiv.replaceChildren();
                 var modified = false;
                 var data = getExtra(type, 0);
                 var probs = getExtra(type, 1);
@@ -817,10 +814,11 @@ export var scramble =
                 if (data) {
                     var imgGen = getExtra(type, 2);
                     sel = getScrFltSel(type, data);
-                    scrFltDiv.append(scrFltSelAll, scrFltSelNon);
-                    var cardDiv = $("<div>");
+                    var cardDiv = create("div");
                     var openEnt = null;
-                    scrFltDiv.append(cardDiv);
+                    var createSetter = (label, value) =>
+                        create("input", { type: "button", value: label, onclick: () => setAll(value) });
+                    scrFltDiv.append(createSetter(SCROPT_BTNALL, 1), createSetter(SCROPT_BTNNONE, 0), cardDiv);
 
                     var entMap = {};
                     var entities = [];
@@ -841,83 +839,68 @@ export var scramble =
                         ent.idx.push(i);
                     }
 
-                    function addThumb(label, idx) {
-                        if (!imgGen) {
-                            label.addClass("noimg");
-                            return;
+                    /** A checkbox with a name and, if there is one, the picture of the case */
+                    function createChoice(name, title, idx, onchange) {
+                        var chk = create("input", { type: "checkbox", onchange: () => onchange(chk.checked ? 1 : 0) });
+                        var label = create("label", { title }, chk, " ", create("span", { textContent: name }));
+                        if (imgGen) {
+                            var img = create("img", { style: "width:5em;height:5em;" });
+                            imgGen(idx, img);
+                            label.append(img);
+                        } else {
+                            label.classList.add("noimg");
                         }
-                        var img = $("<img>");
-                        imgGen(idx, img);
-                        img.width("5em");
-                        img.height("5em");
-                        label.append(img);
+                        return [chk, label];
                     }
 
                     function updateEnt(ent) {
-                        var cnt = 0;
-                        for (var i = 0; i < ent.idx.length; i++) {
-                            cnt += sel[ent.idx[i]] ? 1 : 0;
-                        }
                         var total = ent.idx.length;
-                        ent.chk[0].checked = cnt == total;
-                        ent.chk[0].indeterminate = cnt > 0 && cnt < total;
+                        var cnt = ent.idx.filter((idx) => sel[idx]).length;
+                        ent.chk.checked = cnt == total;
+                        ent.chk.indeterminate = cnt > 0 && cnt < total;
                         if (ent.toggle) {
-                            ent.toggle.text("[" + cnt + "/" + total + "]");
+                            ent.toggle.textContent = "[" + cnt + "/" + total + "]";
                         }
-                        if (!ent.caseChks) {
-                            return;
-                        }
-                        for (var i = 0; i < ent.caseChks.length; i++) {
-                            ent.caseChks[i][0].checked = !!sel[ent.idx[i]];
-                        }
+                        (ent.caseChks || []).forEach((chk, i) => {
+                            chk.checked = !!sel[ent.idx[i]];
+                        });
                     }
 
                     function buildDetail(ent) {
                         if (ent.caseChks) {
                             return;
                         }
-                        ent.caseChks = [];
-                        $.each(ent.idx, function (_, idx) {
-                            var label = $("<label>")
-                                .attr("title", data[idx])
-                                .addClass("bimg");
-                            var chk = $('<input type="checkbox">');
-                            label.append(
-                                chk,
-                                " ",
-                                $("<span>").text(
-                                    data[idx].slice(data[idx].indexOf("-") + 1),
-                                ),
-                            );
-                            addThumb(label, idx);
-                            chk.change(function () {
-                                sel[idx] = this.checked ? 1 : 0;
+                        ent.caseChks = ent.idx.map((idx) => {
+                            var name = data[idx].slice(data[idx].indexOf("-") + 1);
+                            var [chk, label] = createChoice(name, data[idx], idx, (val) => {
+                                sel[idx] = val;
                                 updateEnt(ent);
                             });
-                            ent.caseChks.push(chk);
-                            ent.detail.append($("<div>").append(label));
+                            label.classList.add("bimg");
+                            ent.detail.append(create("div", {}, label));
+                            return chk;
                         });
                         updateEnt(ent);
                     }
 
                     function setOpen(ent) {
                         if (openEnt == ent) {
-                            ent.detail.detach();
+                            ent.detail.remove();
                             openEnt = null;
                             return;
                         }
                         if (openEnt) {
-                            openEnt.detail.detach();
+                            openEnt.detail.remove();
                         }
                         buildDetail(ent);
-                        var top = ent.card[0].offsetTop;
+                        var top = ent.card.offsetTop;
                         var end = ent.card;
                         for (
                             var i = entities.indexOf(ent) + 1;
                             i < entities.length;
                             i++
                         ) {
-                            if (entities[i].card[0].offsetTop != top) {
+                            if (entities[i].card.offsetTop != top) {
                                 break;
                             }
                             end = entities[i].card;
@@ -927,37 +910,23 @@ export var scramble =
                     }
 
                     function addCard(ent) {
-                        var card = $("<div>");
-                        var label = $("<label>").attr("title", ent.name);
-                        var chk = $('<input type="checkbox">');
-                        label.append(chk, " ", $("<span>").text(ent.name));
-                        if (ent.idx.length > 1) {
-                            ent.toggle = $('<span class="click">');
-                            ent.toggle.click(function () {
-                                setOpen(ent);
-                            });
-                            ent.detail = $('<div class="sdetail">');
-                            card.append(
-                                $('<div class="sgrp">').append(
-                                    label,
-                                    ent.toggle,
-                                ),
-                            );
-                        } else {
-                            label.addClass("bimg");
-                            card.append(label);
-                        }
-                        addThumb(label, ent.idx[0]);
-                        ent.card = card;
-                        ent.chk = chk;
-                        chk.change(function () {
-                            var val = this.checked ? 1 : 0;
-                            for (var i = 0; i < ent.idx.length; i++) {
-                                sel[ent.idx[i]] = val;
+                        var [chk, label] = createChoice(ent.name, ent.name, ent.idx[0], (val) => {
+                            for (var idx of ent.idx) {
+                                sel[idx] = val;
                             }
                             updateEnt(ent);
                         });
-                        cardDiv.append(card);
+                        var content = label;
+                        if (ent.idx.length > 1) {
+                            ent.toggle = create("span", { className: "click", onclick: () => setOpen(ent) });
+                            ent.detail = create("div", { className: "sdetail" });
+                            content = create("div", { className: "sgrp" }, label, ent.toggle);
+                        } else {
+                            label.classList.add("bimg");
+                        }
+                        ent.card = create("div", {}, content);
+                        ent.chk = chk;
+                        cardDiv.append(ent.card);
                         updateEnt(ent);
                     }
 
@@ -973,8 +942,6 @@ export var scramble =
                             updateEnt(entities[i]);
                         }
                     }
-                    scrFltSelAll.reclk(setAll.bind(null, 1));
-                    scrFltSelNon.reclk(setAll.bind(null, 0));
                 }
 
                 function procDialog() {
@@ -1012,59 +979,35 @@ export var scramble =
                     if (isEn) {
                         genScramble();
                     } else {
-                        sdiv.empty();
+                        sdiv.replaceChildren();
                         kernel.pushSignal("scramble", ["-", "", 0]);
                     }
                 } else if (signal == "property") {
                     if (value[0] == "scrSize") {
-                        ssdiv.css("font-size", value[1] / 7 + "em");
+                        ssdiv.style.fontSize = value[1] / 7 + "em";
                     } else if (value[0] == "scrMono") {
-                        div.css(
-                            "font-family",
-                            value[1] ? "Monospace" : "Arial",
-                        );
+                        div.style.fontFamily = value[1] ? "Monospace" : "Arial";
                     } else if (value[0] == "scrType") {
                         if (value[1] != menu.getSelected()) {
                             loadType(value[1]);
                         }
                     } else if (value[0] == "scrLim") {
-                        if (value[1]) {
-                            ssdiv.addClass("limit");
-                        } else {
-                            ssdiv.removeClass("limit");
-                        }
+                        ssdiv.classList.toggle("limit", !!value[1]);
                     } else if (value[0] == "scrAlign") {
-                        div.css(
-                            "text-align",
-                            { c: "center", l: "left", r: "right" }[value[1]],
-                        );
+                        div.style.textAlign = { c: "center", l: "left", r: "right" }[value[1]];
                     } else if (value[0] == "scrWrap") {
-                        ssdiv.css(
-                            "text-wrap",
-                            { n: "unset", b: "balance" }[value[1]],
-                        );
+                        ssdiv.style.textWrap = { n: "unset", b: "balance" }[value[1]];
                     } else if (value[0] == "scrFast") {
                         alias["444wca"] = value[1] ? "444m" : "444wca";
                         if (type == "444wca") {
                             genScramble();
                         }
                     } else if (value[0] == "scrKeyM") {
-                        sdiv.html(
-                            isDisplayLast
-                                ? scrStd(
-                                      lasttype,
-                                      lastscramble || "",
-                                      lastlen || 0,
-                                      true,
-                                  )
-                                : scrStd(type, scramble || "", len, true),
-                        );
+                        sdiv.innerHTML = isDisplayLast
+                            ? scrStd(lasttype, lastscramble, lastlen, true)
+                            : scrStd(type, scramble, len, true);
                     } else if (value[0] == "scrHide") {
-                        if (value[1]) {
-                            title.hide();
-                        } else {
-                            title.show();
-                        }
+                        setShown(title, !value[1]);
                     } else if (value[0] == "scrNeut") {
                         neutLevel = ~~value[1];
                         if (value[2] == "modify") {
@@ -1073,23 +1016,12 @@ export var scramble =
                     } else if (value[0] == "scrEqPr") {
                         scrMgr.setEqPr(~~value[1]);
                     } else if (value[0] == "scrClk") {
-                        ssdiv.css(
-                            "cursor",
-                            {
-                                n: "default",
-                                c: "copy",
-                                "+": "pointer",
-                            }[value[1]],
-                        );
-                        if (value[1] == "n") {
-                            ssdiv.removeClass("noselect");
-                        } else {
-                            ssdiv.addClass("noselect");
-                        }
+                        ssdiv.style.cursor = { n: "default", c: "copy", "+": "pointer" }[value[1]];
+                        ssdiv.classList.toggle("noselect", value[1] != "n");
                     }
                 } else if (signal == "button" && value[0] == "scramble") {
                     isEn = value[1];
-                    if (isEn && sdiv.html() == "") {
+                    if (isEn && !sdiv.hasChildNodes()) {
                         genScramble();
                     }
                 } else if (signal == "ctrl" && value[0] == "scramble") {
@@ -1102,7 +1034,7 @@ export var scramble =
                     if (!value) {
                         return;
                     }
-                    sdiv.html(scrStd(type, value, len, true, true));
+                    sdiv.innerHTML = scrStd(type, value, len, true, true);
                 }
             }
 
@@ -1139,82 +1071,67 @@ export var scramble =
             }
 
             var scrambleGenerator = (function () {
-                var tdiv = $("<div />")
-                    .css("text-align", "center")
-                    .css("font-size", "0.7em");
-                var button = $("<span />").addClass("click").html(SCRGEN_GEN);
-                var scrNum = $('<input type="text" maxlength="3">').val(5);
-                var output = $(
-                    '<textarea rows="10" style="width: 100%" readonly />',
+                var scrNum = create("input", { type: "text", maxLength: 3, value: 5 });
+                var output = create("textarea", { rows: 10, style: "width: 100%", readOnly: true });
+                var prefix = create(
+                    "select",
+                    { onchange: kernel.blur },
+                    ...["1. ", "1) ", "(1) ", ""].map((text) => create("option", { value: text, textContent: text })),
                 );
-                var prefix = $(
-                    '<select><option value="1. ">1. </option><option value="1) ">1) </option><option value="(1) ">(1) </option><option value=""></option></select>',
-                );
-                var downclk = $('<span class="click">').html("Download");
-                tdiv.append(SCRGEN_NSCR, scrNum, "&nbsp;", SCRGEN_PRE).append(
+                var tdiv = create(
+                    "div",
+                    { style: "text-align: center; font-size: 0.7em" },
+                    SCRGEN_NSCR,
+                    scrNum,
+                    "\u00a0",
+                    SCRGEN_PRE,
                     prefix,
-                    "<br>",
-                    button,
+                    create("br"),
+                    create("span", { className: "click", innerHTML: SCRGEN_GEN, onclick: generate }),
                     " | ",
-                    downclk,
-                    "<br>",
+                    create("span", { className: "click", textContent: "Download", onclick: save }),
+                    create("br"),
                     output,
                 );
                 var genScrambles = "";
 
                 function generate() {
-                    var n_scramble = ~~scrNum.val();
+                    var n_scramble = ~~scrNum.value;
                     genScrambles = "";
                     var scramble_copy = scramble;
-                    var pre = prefix.val();
+                    var pre = prefix.value;
                     for (var i = 0; i < n_scramble; i++) {
                         calcScramble();
                         genScrambles +=
                             pre.replace("1", i + 1) + scramble + "\n";
                     }
                     scramble = scramble_copy;
-                    output.text(genScrambles);
-                    $.clipboardCopy(genScrambles).then(
+                    output.value = genScrambles;
+                    copyText(genScrambles).then(
                         logohint.push.bind(logohint, LGHINT_SCRCOPY),
                         logohint.push.bind(logohint, LGHINT_COPYFAIL),
                     );
                     output.select();
                 }
 
-                function downClk(e) {
-                    if (!genScrambles) {
-                        return;
+                function save() {
+                    if (genScrambles) {
+                        download("Scrambles", "txt", genScrambles, "text/plain");
                     }
-                    var blob = new Blob([genScrambles], { type: "text/plain" });
-                    var outFile = $('<a class="click"/>').appendTo("body");
-                    outFile.attr("href", URL.createObjectURL(blob));
-                    outFile.attr(
-                        "download",
-                        "Scrambles_" +
-                            mathlib.time2str(
-                                new Date() / 1000,
-                                "%Y%M%D_%h%m%s",
-                            ) +
-                            ".txt",
-                    );
-                    outFile[0].click();
-                    outFile.remove();
                 }
 
                 return function (fdiv) {
                     if (!fdiv) {
                         return;
                     }
-                    fdiv.empty().append(tdiv.width(div.width() / 2));
-                    prefix.rechg(kernel.blur);
-                    button.reclk(generate);
-                    downclk.reclk(downClk);
+                    tdiv.style.width = contentWidth(div) / 2 + "px";
+                    fdiv.replaceChildren(tdiv);
                 };
             })();
 
             var rndState = scrMgr.rndState;
 
-            $(function () {
+            whenLoaded(function () {
                 kernel.regListener("scramble", "time", procSignal);
                 kernel.regListener(
                     "scramble",
@@ -1455,37 +1372,8 @@ export var scramble =
                     3,
                 );
 
-                scrLen.change(genScramble);
-                scrOpt.click(showScrOpt);
-                scrOptDiv.append(
-                    $("<div>").append(SCRAMBLE_LENGTH + ": ", scrLen),
-                    scrHelp,
-                    scrFltDiv,
-                );
-
-                title.append(
-                    $("<nobr>").append(
-                        selects[0],
-                        " ",
-                        selects[1],
-                        " ",
-                        scrOpt,
-                    ),
-                    " <wbr>",
-                );
-                title.append(
-                    $("<nobr>").append(
-                        lastClick,
-                        "/",
-                        nextClick,
-                        " ",
-                        SCRAMBLE_SCRAMBLE,
-                    ),
-                );
-                div.append(title, ssdiv.append(sdiv).click(procScrambleClick));
                 late.tools.regTool("scrgen", TOOLS_SCRGEN, scrambleGenerator);
-                ssdiv.click(function () {
-                    title.show();
+                ssdiv.addEventListener("click", function () {
                     kernel.blur();
                     kernel.setProp("scrHide", false);
                 });

@@ -6,6 +6,7 @@ import { checkUseIns, state, Status } from "./state";
 import TimerMain from "./TimerMain.svelte";
 import TimerSide from "./TimerSide.svelte";
 import { warn } from "./voices";
+import { getNow } from "../lib/utillib.js";
 
 interface Content {
     html: string;
@@ -68,7 +69,7 @@ function frame() {
     if (status == Status.stopped || status == Status.idle || status == Status.readyToInspect || !running) {
         return;
     }
-    const time = globalThis.$.now() - state.start!;
+    const time = getNow() - state.start!;
     const pane = view.atSide ? "side" : "main";
     write(pane, status == Status.inspecting || (status == Status.ready && checkUseIns()) ? inspectionText(time) : runningText(time));
     if (status == Status.inspecting || status == Status.ready) {

@@ -4,11 +4,13 @@ import { exportOptions } from "../online/backup";
 import OptionsPanel from "./OptionsPanel.svelte";
 import { resetProps } from "./settings";
 import { regListener } from "./signals";
+import { askConfirm, whenLoaded } from "../lib/page";
+import { noop } from "../lib/utillib.js";
 
 // The version increases when a setting changes, or one is added
 const props = $state({ version: 0 });
 let panel: { prepare(): void } | undefined;
-let content: any;
+let content: HTMLElement;
 
 function show() {
     if (!panel) {
@@ -16,12 +18,12 @@ function show() {
         panel = mount(OptionsPanel, { target: fragment as unknown as Element, props }) as { prepare(): void };
         flushSync();
         // the dialog lays out its direct child, so no wrapper
-        content = globalThis.$(fragment.firstElementChild);
+        content = fragment.firstElementChild as HTMLElement;
         regListener("options", "property", () => props.version++);
     }
     panel!.prepare();
     const reset = () => {
-        if (globalThis.$.confirm(CONFIRM_RESETOPT)) {
+        if (askConfirm(CONFIRM_RESETOPT)) {
             resetProps();
         }
         return false;
@@ -30,19 +32,21 @@ function show() {
     kernel.showDialog(
         [
             content,
-            globalThis.$.noop,
+            noop,
             undefined,
-            globalThis.$.noop,
+            noop,
             [RESET_LANG, reset],
             [oneLine(BUTTON_EXPORT), exportOptions],
         ],
         "option",
         oneLine(BUTTON_OPTIONS),
         () => {
-            content.find("select").first().focus().blur();
+            const select = content.querySelector("select")!;
+            select.focus();
+            select.blur();
             panel!.prepare();
         },
     );
 }
 
-globalThis.$(() => kernel.addButton("property", BUTTON_OPTIONS, show, 1));
+whenLoaded(() => kernel.addButton("property", BUTTON_OPTIONS, show, 1));

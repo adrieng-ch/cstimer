@@ -1,143 +1,110 @@
 import { execMain } from "./lib/utillib.js";
 import { kernel } from "./kernel.js";
+import { askConfirm, create, whenLoaded } from "./lib/page";
 
 export var help = execMain(function(regProp, setProp, getProp) {
 
+	// By title: the heading, and the tab
 	var docs = {};
+	var tabs = {};
 
-	var table = $('<table class="options" />');
-	var left = $('<td />');
-	var right = $('<td />').addClass('tabValue');
-	var rightDiv = $('<div class="noScrollBar helptable">');
-	var donateDiv = $('<div />');
+	var left = create('td');
+	var rightDiv = create('div', { className: 'noScrollBar helptable' });
+	var table = create('table', { className: 'options' }, create('tbody', {},
+		create('tr', {}, left, create('td', { className: 'tabValue' }, rightDiv))));
+	var donateDiv = create('div');
+	var isHeading = (elem) => !!elem && elem.matches('h1, h2, h3');
 
-	table.append($('<tr />').append(left, right.append(rightDiv)));
-
-	function leftClick() {
-		if ($(this).hasClass('enable')) {
-			return;
+	function selectTab(type) {
+		if (!tabs[type].matches('.enable')) {
+			showTab(type);
+			setTimeout(() => rightDiv.scrollTop += topOf(docs[type]) - 3);
 		}
-		updateTable($(this).html());
 	}
 
-	function updateTable(val) {
-		if (val === undefined) {
-			for (val in docs) {
-				break;
-			}
+	function showTab(type) {
+		for (var other in tabs) {
+			tabs[other].className = other == type ? 'tab enable' : 'tab disable';
 		}
-		updateRight(val) && updateLeft(val);
 	}
 
-	function updateLeft(val) {
-		var elems = left.children();
-		if (elems.length == 0) {
-			for (var type in docs) {
-				$('<div />').html(type).addClass(type == val ? 'tab enable' : 'tab disable').click(leftClick).appendTo(left);
-			}
-			elems = left.children();
-		}
-		elems.each(function(idx, elem) {
-			elem = $(elem);
-			if (elem.html() == val) {
-				elem.removeClass('disable').addClass('enable');
-			} else {
-				elem.removeClass('enable').addClass('disable');
-			}
-		});
-	}
-
-	function updateRight(val) {
-		setTimeout(function() {
-			if (docs[val]) {
-				rightDiv.scrollTop(rightDiv.scrollTop() + docs[val].position().top - 3);
-			}
-		}, 0);
-		return true;
+	/** Below the top of what is visible */
+	function topOf(elem) {
+		return elem.getBoundingClientRect().top - rightDiv.getBoundingClientRect().top;
 	}
 
 	function onOptScroll() {
 		var type = ABOUT_LANG;
 		for (var m in docs) {
-			if (docs[m].position().top > 10) {
-				continue;
+			if (topOf(docs[m]) <= 10) {
+				type = m;
 			}
-			type = docs[m].is('h1, h2, h3') ? docs[m].html() : ABOUT_LANG;
 		}
-		updateLeft(type);
+		showTab(type);
 	}
 
 	function generateDocs() {
-		var elems = $('#about').children();
-		for (var i = 0; i < elems.length; i++) {
-			var elem = elems.eq(i);
-			var type = elem.appendTo(rightDiv).html();
-			if (elem.is('h1, h2, h3') && !elems.eq(i + 1).is('h1, h2, h3')) {
-				docs[type] = elem;
+		var elems = Array.from(document.getElementById('about').children);
+		rightDiv.append(...elems);
+		elems.forEach(function(elem, i) {
+			if (isHeading(elem) && !isHeading(elems[i + 1])) {
+				docs[elem.innerHTML] = elem;
 			} else {
 				docs[ABOUT_LANG] = docs[ABOUT_LANG] || elem;
 			}
+		});
+		for (var type in docs) {
+			tabs[type] = create('div', { innerHTML: type, onclick: selectTab.bind(null, type) });
+			left.append(tabs[type]);
 		}
+		showTab(Object.keys(docs)[0]);
 	}
 
 	function improveColorPreview() {
-		var links = rightDiv.find('.click');
-		for (var i = 0; i < links.length; i++) {
-			var obj = links.eq(i);
-			if (!colstr_re.exec(obj.attr('href'))) {
-				continue;
+		for (var link of rightDiv.querySelectorAll('.click')) {
+			var colors = link.getAttribute('href');
+			if (colstr_re.exec(colors)) {
+				link.parentElement.replaceWith(...genColorPreview(colors));
 			}
-			obj.parent().after(genColorPreview(obj.attr('href')));
-			obj.parent().remove();
 		}
 	}
 
 	var colstr_re = /^\s*((#[0-9a-fA-F]{3}){7})\s*$/;
 
+	/** One for the desktop, and one for the phone */
 	function genColorPreview(colScheme) {
-		var m = colstr_re.exec(colScheme);
-		if (!m) {
-			return;
-		}
-		var colors = [];
-		for (var i = 0; i < 7; i++) {
-			colors[i] = colScheme.substr(i * 4, 4);
-		}
-		var obj = $(
-			'<div class="colorPrevV" style="width:10em; height:14em;">' +
-			'<table style="width:100%; height:100%; border-collapse: collapse;"><tbody>' +
-			'<tr style="height:15%;"><td class="clpr-bd" colspan=8>U R F D L B</td></tr>' +
-			'<tr style="height:50%;"><td colspan=8><span class="clpr-tm" style="font-size:2em; font-family:lcd;">0.00</span><br><span class="clpr-lk">ao5: xx.xx<br>ao12: xx.xx</span></td></tr>' +
-			'<tr style="height:25%;"><td class="clpr-bd" colspan=4>XXxXX<br>XXxXX</td><td class="bgcolor"></td></tr>' +
-			'<tr style="height:10%;"><td class="clpr-bt0"/><td class="clpr-bt0"/><td class="clpr-bt1"/>' +
-			'<td class="clpr-lg" style="width:33%; font-family:MyImpact;" colspan=2>csTimer</td>' +
-			'<td class="clpr-bt1"/><td class="clpr-bt0"/><td class="clpr-bt0"/></tr>' +
-			'</tbody></table></div>' +
-			'<div class="colorPrevH" style="width:15em; height:11em;">' +
-			'<table style="width:100%; height:100%; border-collapse: collapse;"><tbody>' +
-			'<tr style="height:15%;"><td class="clpr-bt0"/><td class="clpr-bt0"/><td class="clpr-bt1"/>' +
-			'	<td class="clpr-bd" rowspan=2>U R F D L B</td></tr>' +
-			'<tr style="height:15%;"><td class="clpr-lg" style="font-family:MyImpact;" colspan=3>csTimer</td></tr>' +
-			'<tr style="height:15%;"><td class="clpr-bt1"/><td class="clpr-bt0"/><td class="clpr-bt0"/>' +
-			'	<td rowspan=2><span class="clpr-tm" style="font-size:2em; font-family:lcd;">0.00</span><br>' +
-			'		<span class="clpr-lk">ao5: xx.xx<br>ao12: xx.xx</span></td></tr>' +
-			'<tr style="height:45%;"><td class="clpr-bd" colspan=3>XXxXX<br>XXxXX</td></tr>' +
-			'</tbody></table>'
-		);
-		obj.css({'color': colors[0], 'background-color': colors[1]});
-		obj.find('.clpr-bt0').css({'width': '11%'}).html('O');
-		obj.find('.clpr-bt1').css({'width': '11%', 'background-color': colors[3]}).html('O');
-		obj.find('.clpr-bd').css({'background-color': colors[2]});
-		obj.find('.clpr-lk').css({'color': colors[4]});
-		obj.find('.clpr-lg').css({'color': colors[5], 'background-color': colors[6]});
-		obj.click(function(url) {
-			if ($.confirm(CONFIRM_COLORSCHEME)) {
-				window.location.href = url;
+		var colors = colScheme.match(/#.{3}/g);
+		var button = (color) => `<td style="width:11%;${color ? `background-color:${color}` : ''}">O</td>`;
+		var row = (height, ...cells) => `<tr style="height:${height}">${cells.join('')}</tr>`;
+		var board = (attributes, content) => `<td style="background-color:${colors[2]}" ${attributes}>${content}</td>`;
+		var logo = (style, attributes) => `<td style="${style}font-family:MyImpact;color:${colors[5]};background-color:${colors[6]}" ${attributes}>csTimer</td>`;
+		var time = '<span style="font-size:2em; font-family:lcd;">0.00</span><br>' +
+			`<span style="color:${colors[4]}">ao5: xx.xx<br>ao12: xx.xx</span>`;
+		var preview = (className, size, ...rows) => create('div', {
+			className,
+			style: `${size}; color:${colors[0]}; background-color:${colors[1]}`,
+			innerHTML: `<table style="width:100%; height:100%; border-collapse: collapse;">${rows.join('')}</table>`,
+			onclick: function() {
+				if (askConfirm(CONFIRM_COLORSCHEME)) {
+					location.href = colScheme;
+				}
 			}
-		}.bind(null, colScheme));
-		return obj;
+		});
+		return [
+			preview('colorPrevV', 'width:10em; height:14em',
+				row('15%', board('colspan="8"', 'U R F D L B')),
+				row('50%', `<td colspan="8">${time}</td>`),
+				row('25%', board('colspan="4"', 'XXxXX<br>XXxXX'), '<td class="bgcolor"></td>'),
+				row('10%', button(), button(), button(colors[3]), logo('width:33%;', 'colspan="2"'), button(colors[3]), button(), button())
+			),
+			preview('colorPrevH', 'width:15em; height:11em',
+				row('15%', button(), button(), button(colors[3]), board('rowspan="2"', 'U R F D L B')),
+				row('15%', logo('', 'colspan="3"')),
+				row('15%', button(colors[3]), button(), button(), `<td rowspan="2">${time}</td>`),
+				row('45%', board('colspan="3"', 'XXxXX<br>XXxXX'))
+			)
+		];
 	}
-
 
 	var layouts = {
 		"qwerty": "`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./",
@@ -162,9 +129,9 @@ export var help = execMain(function(regProp, setProp, getProp) {
 	var codeMap = {};
 
 	function procClick(e) {
-		var val = $(e.target).val();
+		var val = e.target.value;
 		kernel.blur();
-		$(e.target).val('...');
+		e.target.value = '...';
 		if (val in layouts) {
 			setProp('vrcKBL', val);
 			genKeymapTable(val);
@@ -196,28 +163,16 @@ export var help = execMain(function(regProp, setProp, getProp) {
 		if (layout in layouts) {
 			layout = layouts[layout];
 		}
-		var ret = [];
 		layout = layout.toUpperCase();
-		for (var i = 0; i < keymap.length; i++) {
-			ret.push('<tr>')
-			for (var j = 0; j < keymap[i].length; j++) {
-				var keyIdx = keymap[i][j];
-				ret.push("<td>" + layout[keyIdx] + "<br><span>" + funcmap[i][j] + "</span></td>");
-			}
-			ret.push('</tr>')
-		}
-		var table = $("#vrckey");
-		table.find('tr:not(:first)').remove();
-		var selectTr = $('<tr>');
-		var select = $('<select id="vrckeylayout">');
-		select.append($('<option />').val('...').html(VRC_KEYLAYOUT.split('|')[0]));
-		for (var name in layouts) {
-			select.append($('<option />').val(name).html(name));
-		}
-		select.append($('<option />').val('other').html('...'));
-		select.rechg(procClick);
-		table.append(selectTr.append($('<th colspan="10">').append(VRC_KEYLAYOUT.split('|')[1] + ': ', select)));
-		table.append(ret.join(''));
+		var names = VRC_KEYLAYOUT.split('|');
+		var select = create('select', { id: 'vrckeylayout', onchange: procClick },
+			...[['...', names[0]], ...Object.keys(layouts).map((name) => [name, name]), ['other', '...']]
+				.map(([value, label]) => create('option', { value, innerHTML: label })));
+		var rows = keymap.map((keys, i) => create('tr', {
+			innerHTML: keys.map((key, j) => "<td>" + layout[key] + "<br><span>" + funcmap[i][j] + "</span></td>").join('')
+		}));
+		var body = document.querySelector("#vrckey tbody");
+		body.replaceChildren(body.firstElementChild, create('tr', {}, create('th', { colSpan: 10 }, names[1] + ': ', select)), ...rows);
 		genCodeMap(layout);
 	}
 
@@ -256,27 +211,22 @@ export var help = execMain(function(regProp, setProp, getProp) {
 		return codeMap[keyCode] || keyCode;
 	}
 
-	$(function() {
+	whenLoaded(function() {
 		generateDocs();
 		improveColorPreview();
-		updateTable();
-		$('#about').html(table);
-		rightDiv.scrollTop();
-		rightDiv.unbind('scroll').scroll(onOptScroll);
+		document.getElementById('about').replaceChildren(table);
+		rightDiv.onscroll = onOptScroll;
 		regProp('vrc', 'vrcKBL', ~5, 'VRC Keyboard Layout', ['qwerty']);
 		var layout = getProp('vrcKBL');
 		genKeymapTable(layout);
-		$('.donate').appendTo(donateDiv);
-		donateDiv.find('a').each(function(idx, elem) {
-			$(elem).attr('target', '_blank');
-		});
+		donateDiv.append(...document.querySelectorAll('.donate'));
+		donateDiv.querySelectorAll('a').forEach((link) => link.target = '_blank');
 		kernel.addButton('donate', BUTTON_DONATE, function() {
 			kernel.showDialog([donateDiv, 0, undefined, 0], 'donate', BUTTON_DONATE.replace(/-?<br>-?/g, ''), undefined, 'noScrollBar');
 		}, 5);
 	});
 
 	return {
-		genColorPreview: genColorPreview,
 		getMappedCode: getMappedCode
 	}
 }, [kernel.regProp, kernel.setProp, kernel.getProp]);

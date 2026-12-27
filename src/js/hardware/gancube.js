@@ -1,4 +1,4 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { LZString } from "../lib/lzstring.js";
 import { kernel } from "../kernel.js";
@@ -499,7 +499,7 @@ execMain(function () {
     var batteryLevel = 0;
 
     function initCubeState() {
-        var locTime = $.now();
+        var locTime = getNow();
         late.giikerutil.log("[gancube]", "init cube state");
         GiikerCube.callback(
             latestFacelet,
@@ -609,7 +609,7 @@ execMain(function () {
             .readValue()
             .then(function (value) {
                 value = decode(value);
-                var locTime = $.now();
+                var locTime = getNow();
                 moveCnt = value[12];
                 if (moveCnt == prevMoveCnt) {
                     return;
@@ -689,7 +689,7 @@ execMain(function () {
     }
 
     function parseV2Data(value) {
-        var locTime = $.now();
+        var locTime = getNow();
         value = decode(value);
         for (var i = 0; i < value.length; i++) {
             value[i] = (value[i] + 256).toString(2).slice(1);
@@ -794,9 +794,6 @@ execMain(function () {
             late.giikerutil.log("[gancube]", "v2 received unknown event", value);
         }
     }
-
-    $.parseV2Data = parseV2Data; // for debug
-
     // Check if circular move number (modulo 256) fits into (start,end) open range.
     // closedStart / closedEnd - set them to true if checked range end should be closed.
     function isMoveNumberInRange(start, end, moveCnt, closedStart, closedEnd) {
@@ -896,7 +893,7 @@ execMain(function () {
         // requestMoveHistory command is automatically retried on each move event if needed
         return chrct
             .writeValue(new Uint8Array(encodedReq).buffer)
-            .catch($.noop);
+            .catch(noop);
     }
 
     function decodeV4Move(pow, faceHot) {
@@ -990,7 +987,7 @@ execMain(function () {
     }
 
     function parseV3Data(value) {
-        var locTime = $.now();
+        var locTime = getNow();
         value = decode(value);
         for (var i = 0; i < value.length; i++) {
             value[i] = (value[i] + 256).toString(2).slice(1);
@@ -1173,9 +1170,6 @@ execMain(function () {
             );
         }
     }
-
-    $.parseV3Data = parseV3Data; // for debug
-
     function onStateChangedV4(event) {
         var value = event.target.value;
         if (decoder == null) {
@@ -1185,7 +1179,7 @@ execMain(function () {
     }
 
     function parseV4Data(value) {
-        var locTime = $.now();
+        var locTime = getNow();
         value = decode(value);
         for (var i = 0; i < value.length; i++) {
             value[i] = (value[i] + 256).toString(2).slice(1);
@@ -1417,9 +1411,6 @@ execMain(function () {
             );
         }
     }
-
-    $.parseV4Data = parseV4Data; // for debug
-
     function clear() {
         var result = Promise.resolve();
         if (_chrct_v2read) {
@@ -1427,7 +1418,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onStateChangedV2,
             );
-            result = _chrct_v2read.stopNotifications().catch($.noop);
+            result = _chrct_v2read.stopNotifications().catch(noop);
             _chrct_v2read = null;
         }
         if (_chrct_v3read) {
@@ -1435,7 +1426,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onStateChangedV3,
             );
-            result = _chrct_v3read.stopNotifications().catch($.noop);
+            result = _chrct_v3read.stopNotifications().catch(noop);
             _chrct_v3read = null;
         }
         if (_chrct_v4read) {
@@ -1443,7 +1434,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onStateChangedV4,
             );
-            result = _chrct_v4read.stopNotifications().catch($.noop);
+            result = _chrct_v4read.stopNotifications().catch(noop);
             _chrct_v4read = null;
         }
         _service_data = null;

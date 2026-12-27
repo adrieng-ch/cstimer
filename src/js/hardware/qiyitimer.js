@@ -1,6 +1,7 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, noop } from "../lib/utillib.js";
 import { BluetoothTimer } from "./bluetooth.js";
 import { late } from "../lib/late.js";
+import { aes128 } from "../lib/sha256.js";
 
 execMain(function () {
     var CONST = BluetoothTimer.CONST;
@@ -197,15 +198,6 @@ execMain(function () {
         }
     }
 
-    $.qiyiMsgTest = function (byteArr) {
-        decoder = decoder || $.aes128(Array(16).fill(0x77));
-        onReadEvent({
-            target: {
-                value: new DataView(new Uint8Array(byteArr).buffer),
-            },
-        });
-    };
-
     function clear(isHardwareEvent) {
         if (readChrct) {
             late.giikerutil.log("[QiyiTimer] disconnecting from timer device");
@@ -215,7 +207,7 @@ execMain(function () {
             );
             return readChrct
                 .stopNotifications()
-                .catch($.noop)
+                .catch(noop)
                 .finally(function () {
                     readChrct = undefined;
                     isHardwareEvent &&
@@ -227,7 +219,7 @@ execMain(function () {
 
     function init(device) {
         deviceName = device.name.trim();
-        decoder = decoder || $.aes128(Array(16).fill(0x77));
+        decoder = decoder || aes128(Array(16).fill(0x77));
         return BluetoothTimer.waitForAdvs()
             .then(function (mfData) {
                 var dataView = getManufacturerDataBytes(mfData);

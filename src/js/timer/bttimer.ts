@@ -1,12 +1,13 @@
 // Smart timers that connect over Bluetooth
 import { BluetoothTimer } from "../hardware/bluetooth.js";
 import { kernel } from "../kernel.js";
-import { DEBUG } from "../lib/utillib.js";
+import { DEBUG, getNow } from "../lib/utillib.js";
 import { timer } from "../timer";
 import { pushSignal } from "../ui/signals";
 import { lcd } from "./lcd.svelte";
 import { checkUseIns, inspectionPenalty, state, Status } from "./state";
 import { setStatus } from "./status";
+import { create, delayExec } from "../lib/page";
 
 const EVENT = BluetoothTimer.CONST;
 
@@ -35,7 +36,7 @@ function onTimerEvent(event: any) {
             } else if (checkUseIns() && event.state == EVENT.GAN_RESET) {
                 // the reset button of an idle timer starts the inspection
                 setStatus(Status.inspecting);
-                state.start = $.now();
+                state.start = getNow();
                 lcd.fixDisplay(false, true);
             }
             lcd.renderUtil();
@@ -45,9 +46,9 @@ function onTimerEvent(event: any) {
             break;
         case EVENT.RUNNING:
             if (state.status == Status.inspecting) {
-                penalty = checkUseIns() ? inspectionPenalty($.now() - state.start!) : 0;
+                penalty = checkUseIns() ? inspectionPenalty(getNow() - state.start!) : 0;
             }
-            state.start = $.now() - Math.trunc(event.solveTime || 0);
+            state.start = getNow() - Math.trunc(event.solveTime || 0);
             lcd.reset();
             state.times = [penalty];
             setStatus(1);
@@ -64,7 +65,7 @@ function onTimerEvent(event: any) {
             showTime(null);
             lcd.renderUtil();
             lcd.fixDisplay(false, true);
-            $.delayExec("bluetoothTimerReconnect", () => connect(true), 2500);
+            delayExec("bluetoothTimerReconnect", () => connect(true), 2500);
             break;
     }
 }
@@ -93,7 +94,8 @@ function connect(again = false) {
 }
 
 function showConnectionDialog() {
-    const content = $(`<div><br><br><b>${BT_CONNECT_MSG.split("|")[1]}</b><br><br></div>`).append(timer.getBTDiv());
+    const content = create("div", { innerHTML: `<br><br><b>${BT_CONNECT_MSG.split("|")[1]}</b><br><br>` });
+    content.append(timer.getBTDiv());
     BluetoothTimer.stop().then(() => {
         kernel.showDialog([content, () => connect(), 0, 0], "share", BT_CONNECT_TITLE.split("|")[1]);
     });
@@ -118,7 +120,7 @@ timer.bttimer = {
         }
         if (keyCode == 32 && state.status == Status.idle && canInspect()) {
             setStatus(Status.readyToInspect);
-            state.start = $.now();
+            state.start = getNow();
             lcd.fixDisplay(true, true);
         } else if (keyCode == 27 && state.status <= Status.idle) {
             setStatus(Status.idle);
@@ -139,7 +141,7 @@ timer.bttimer = {
         if (state.status == Status.readyToInspect && canInspect()) {
             setStatus(Status.inspecting);
             lcd.reset();
-            state.start = $.now();
+            state.start = getNow();
             lcd.fixDisplay(false, true);
         }
         kernel.clrKey();

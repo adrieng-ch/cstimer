@@ -1,12 +1,14 @@
 import { kernel } from "../kernel.js";
 import { twistyjs } from "./twisty.js";
+import { ctxDrawPolygon, ctxRotate, ctxTransform } from "../lib/drawing.js";
+import { noop } from "../lib/utillib.js";
 
 (function() {
 	twistyjs.qcube.registerTwisty("clk", initQClock);
 
-	var drawPolygon = $.ctxDrawPolygon;
-	var Transform = $.ctxTransform;
-	var Rotate = $.ctxRotate;
+	var drawPolygon = ctxDrawPolygon;
+	var Transform = ctxTransform;
+	var Rotate = ctxRotate;
 	var colors = [];
 
 	function drawClock(ctx, color, trans, time) {
@@ -298,7 +300,7 @@ import { twistyjs } from "./twisty.js";
 			return false;
 		}
 
-		this.toggleColorVisible = $.noop;
+		this.toggleColorVisible = noop;
 	}
 
 })();

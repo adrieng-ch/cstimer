@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { showAlert } from "../lib/page";
     import { extLoader } from "../lib/extloader.js";
     import { late } from "../lib/late.js";
     import { accounts, askId, askToLogOut, isValidId, loginUrls, pending } from "./accounts.svelte";
@@ -9,7 +10,6 @@
 
     const [CHECKING, IMPORTING] = EXPORT_BTN.split("|");
     const [NAME, EMAIL] = EXPORT_INFO.split("|");
-    const { alert } = globalThis.$;
     const wca = $derived(accounts.wcaData.wca_me);
     const google = $derived(accounts.gglData.ggl_me);
 
@@ -53,7 +53,7 @@
         if (isValidId(id)) {
             return id;
         }
-        alert(EXPORT_INVID);
+        showAlert(EXPORT_INVID);
     }
 
     function toServer(account: Account) {
@@ -63,10 +63,10 @@
                 show("...");
                 try {
                     if (await upload(id)) {
-                        alert(EXPORT_UPLOADED);
+                        showAlert(EXPORT_UPLOADED);
                     }
                 } catch {
-                    alert(EXPORT_ERROR);
+                    showAlert(EXPORT_ERROR);
                 }
             });
         }
@@ -84,7 +84,7 @@
                     }
                 } catch (error) {
                     const { message } = error as Error;
-                    alert(EXPORT_ERROR + (message ? ": " + message : ""));
+                    showAlert(EXPORT_ERROR + (message ? ": " + message : ""));
                 }
             });
         }
@@ -94,9 +94,9 @@
         work("to gglData", async (show) => {
             try {
                 await uploadToDrive(show);
-                alert(EXPORT_UPLOADED);
+                showAlert(EXPORT_UPLOADED);
             } catch (error) {
-                alert((error as Error).message);
+                showAlert((error as Error).message);
             }
         });
     const fromDrive = () => work("from gglData", restoreFromDrive);

@@ -3,6 +3,7 @@ import { kernel } from "../kernel.js";
 import { late } from "../lib/late.js";
 import DialogFrame from "./DialogFrame.svelte";
 import { pushSignal } from "./signals";
+import { fade, waitUser } from "../lib/page";
 
 export interface DialogView {
     className: string;
@@ -17,12 +18,12 @@ export interface DialogView {
 type Callback = (() => unknown) | null | 0;
 /** [content, OK, cancel, click outside, ...more buttons]; without its callback a button is not
  * there, or the click does nothing. More buttons close the dialog if they return true. */
-type Parts = [any, Callback | undefined, Callback | undefined, Callback | undefined, ...[string, () => unknown][]];
+type Parts = [HTMLElement, Callback | undefined, Callback | undefined, Callback | undefined, ...[string, () => unknown][]];
 
 const view: DialogView = $state({ className: "dialog", title: "", valueClass: "value", buttons: [] });
 mount(DialogFrame, { target: document.body, props: { view } });
 flushSync();
-const dialog = globalThis.$(view.element);
+const dialog = view.element!;
 const outside = document.getElementById("gray")!;
 
 let isOpen = false;
@@ -38,14 +39,14 @@ const corners: Record<string, DialogView["corner"]> = {
 
 /** Keeps the content in the page, as other scripts find elements in it. */
 function putAway() {
-    kernel.temp.append(globalThis.$(view.content).children());
+    kernel.temp.append(...view.content!.children);
     view.content!.replaceChildren();
 }
 
 function show(parts: Parts, name: string, title: string, onShown?: () => void, valueClass?: string) {
     const [content, ok, cancel, clickOutside, ...more] = parts;
     const then = (callback: Callback) => () => {
-        globalThis.$.waitUser.call();
+        waitUser.call();
         if (callback) {
             callback();
         }
@@ -63,7 +64,7 @@ function show(parts: Parts, name: string, title: string, onShown?: () => void, v
         ...more.map(([label, callback]) => ({
             label,
             action() {
-                globalThis.$.waitUser.call();
+                waitUser.call();
                 if (callback()) {
                     hide();
                 }
@@ -72,19 +73,18 @@ function show(parts: Parts, name: string, title: string, onShown?: () => void, v
     ];
     outside.onclick = clickOutside != undefined ? then(clickOutside) : null;
     flushSync();
-    globalThis.$(view.content).append(content);
+    view.content!.append(content);
 
-    dialog.stop(true, true).fadeTo(100, 0.98, () => {
+    fade(dialog, 0.98, 100, () => {
         content.focus();
         onShown?.();
     });
-    globalThis.$(outside)
-        .stop(true, true)
-        .fadeIn(100, () => pushSignal("dialog", name));
+    fade(outside, 1, 100, () => pushSignal("dialog", name));
 }
 
 function hide() {
-    dialog.stop(true, true).fadeOut(100, () => {
+    fade(outside, 0, 0);
+    fade(dialog, 0, 100, () => {
         if (isOpen) {
             return;
         }
@@ -94,7 +94,6 @@ function hide() {
         kernel.blur();
     });
     pushSignal("dialog", null);
-    globalThis.$(outside).hide();
     isOpen = false;
 }
 

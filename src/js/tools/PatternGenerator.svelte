@@ -71,14 +71,14 @@
     <table>
         <tbody>
             <tr>
-                <td {@attach (cell) => cell.append(editor.getSelectPre()[0])}></td>
+                <td {@attach (cell) => cell.append(editor.select)}></td>
                 <td>
                     <span class={{ click: !inUse }} onclick={() => inUse || kernel.setProp("scrType", SCRAMBLE_TYPE)}>
                         p={formatChance(chance)}{#if chance < 1e-8}<br />N={count > 1e8 ? count.toExponential(3) : count}{/if}
                     </span>
                 </td>
             </tr>
-            <tr><td colspan="2" {@attach (cell) => cell.append(editor.getCanvas()[0])}></td></tr>
+            <tr><td colspan="2" {@attach (cell) => cell.append(editor.canvas)}></td></tr>
         </tbody>
     </table>
 {:else}

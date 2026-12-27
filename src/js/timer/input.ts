@@ -9,13 +9,14 @@ import { lcd, view } from "./lcd.svelte";
 import { checkUseIns, state, Status } from "./state";
 import { setStatus } from "./status";
 import { parseTimes } from "./typed-times";
+import { getNow } from "../lib/utillib.js";
 
 const field = view.input!;
 let lastEmpty = 0;
 
 /** Enters what was typed. Nothing at all asks for the next scramble. */
 function parseInput() {
-    const now = $.now();
+    const now = getNow();
     if (/^\s*$/.test(field.value) && now > lastEmpty + 500) {
         pushSignal("ctrl", ["scramble", "next"]);
         lastEmpty = now;
@@ -38,7 +39,7 @@ function onkeyup(isTrigger: boolean) {
         if (state.status == Status.stopped) {
             setStatus(Status.idle);
         } else if (state.status == Status.readyToInspect) {
-            state.start = $.now();
+            state.start = getNow();
             setStatus(Status.inspecting);
         }
     }

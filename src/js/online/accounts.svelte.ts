@@ -1,4 +1,5 @@
 import { HttpError, postForm, request } from "./request";
+import { askConfirm, askText, clearHash, clearUrl, getStorage, setStorage, showAlert } from "../lib/page";
 
 interface Accounts {
     wcaData: { access_token?: string; cstimer_token?: string; wca_me?: { wca_id: string; name: string } };
@@ -8,7 +9,7 @@ interface Accounts {
 }
 type Key = keyof Accounts;
 
-const read = (key: Key) => globalThis.$.getStorage(key) || {};
+const read = (key: Key) => getStorage(key) || {};
 
 /** By their keys in localStorage. Change them with setAccount. */
 export const accounts: Accounts = $state({ wcaData: read("wcaData"), gglData: read("gglData"), locData: read("locData") });
@@ -26,7 +27,7 @@ addEventListener("storage", ({ key }) => {
 
 export function setAccount<K extends Key>(key: K, value?: Accounts[K]) {
     accounts[key] = value ?? ({} as Accounts[K]);
-    globalThis.$.setStorage(key, value);
+    setStorage(key, value);
 }
 
 export const isValidId = (id?: string | null): id is string => /^[A-Za-z0-9]+$/.test(id ?? "");
@@ -38,19 +39,19 @@ export const loginUrls = {
 };
 
 export function askToLogOut(key: "wcaData" | "gglData") {
-    if (globalThis.$.confirm(EXPORT_LOGOUTCFM)) {
+    if (askConfirm(EXPORT_LOGOUTCFM)) {
         setAccount(key);
     }
 }
 
 /** Asks for the account on csTimer's server. */
 export function askId() {
-    const id: string | null = globalThis.$.prompt(EXPORT_USERID, accounts.locData.id || "");
+    const id: string | null = askText(EXPORT_USERID, accounts.locData.id || "");
     if (id == null) {
         return;
     }
     if (!isValidId(id)) {
-        globalThis.$.alert(EXPORT_INVID);
+        showAlert(EXPORT_INVID);
         return;
     }
     setAccount("locData", { id, compid: accounts.locData.compid || "" });
@@ -83,11 +84,11 @@ export async function finishWcaLogin(code: string) {
         }
         setAccount("wcaData", account);
     } catch {
-        globalThis.$.alert(EXPORT_ERROR);
+        showAlert(EXPORT_ERROR);
         setAccount("wcaData");
     }
     pending.wcaData = false;
-    globalThis.$.clearUrl("code");
+    clearUrl("code");
 }
 
 export async function finishGoogleLogin(access_token: string) {
@@ -101,9 +102,9 @@ export async function finishGoogleLogin(access_token: string) {
         setAccount("gglData", { access_token, ggl_me: user });
     } catch (error) {
         const isTooLate = error instanceof HttpError && error.status == 401;
-        globalThis.$.alert(isTooLate ? `${EXPORT_TIMEOUT}, ${EXPORT_RELOGIN}` : EXPORT_ERROR);
+        showAlert(isTooLate ? `${EXPORT_TIMEOUT}, ${EXPORT_RELOGIN}` : EXPORT_ERROR);
         setAccount("gglData");
     }
     pending.gglData = false;
-    globalThis.$.clearHash();
+    clearHash();
 }

@@ -14,6 +14,8 @@ import { regListener } from "../ui/signals";
 import Competition from "./Competition.svelte";
 import { svelteTool } from "./svelte-tool.svelte";
 import { tools } from "./tools.js";
+import { whenLoaded } from "../lib/page";
+import { sha256 } from "../lib/sha256.js";
 
 const SOLVES = 5;
 const UPDATE = OLCOMP_UPDATELIST + "...";
@@ -212,7 +214,7 @@ export function showResults() {
     if (!leaveRound()) {
         return;
     }
-    const myId = globalThis.$.sha256("cstimer_public_salt_" + (accounts.locData.compid || ""));
+    const myId = sha256("cstimer_public_salt_" + (accounts.locData.compid || ""));
     const myWcaId = accounts.wcaData.wca_me?.wca_id;
     fetchResults("User", { ...getRound(), anonym: view.withAnonymous ? 1 : 0 }, ({ data, scramble }) =>
         data
@@ -276,7 +278,7 @@ late.onlinecomp = {
 };
 
 const tool = svelteTool(Competition);
-globalThis.$(() => {
+whenLoaded(() => {
     tools.regTool("onlinecomp", OLCOMP_OLCOMP, tool.exec);
     regListener("onlinecomp", "timestd", (_signal, solve) => isOpen && onSolve(solve));
     regListener("onlinecomp", "timepnt", (_signal, solve) => isOpen && onPenalty(solve));

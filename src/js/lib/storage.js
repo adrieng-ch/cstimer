@@ -1,7 +1,8 @@
-import { DEBUG, execMain } from "./utillib.js";
+import { DEBUG, execMain, noop } from "./utillib.js";
 import { mathlib } from "./mathlib.js";
 import { kernel } from "../kernel.js";
 import { late } from "./late.js";
+import { whenLoaded } from "./page";
 
 export var storage = execMain(function () {
     function num2str(val) {
@@ -37,20 +38,20 @@ export var storage = execMain(function () {
         curDB = curDB || db;
         if (!curDB) {
             // wait for db ok
-            requestAnimFrame(function () {
+            requestAnimationFrame(function () {
                 getTrans(mode, obj_callback, suc_callback);
             });
             return;
         }
         var transaction = curDB.transaction(["sessions"], mode);
-        transaction.oncomplete = suc_callback || $.noop;
+        transaction.oncomplete = suc_callback || noop;
         transaction.onerror = logerr;
         var objectStore = transaction.objectStore("sessions");
         obj_callback(objectStore);
     }
 
     if (indexedDB) {
-        $(function () {
+        whenLoaded(function () {
             var request = indexedDB.open("cstimer", 1);
             request.onerror = logerr;
             //id: session_XX_XX, val: times
@@ -195,7 +196,7 @@ export var storage = execMain(function () {
                 localStorage["session" + sessionIdxMax];
             delete localStorage["session" + sessionIdxMax];
             kernel.pushSignal("storage", ["del", sessionIdx]);
-            callback && requestAnimFrame(callback);
+            callback && requestAnimationFrame(callback);
         }
     }
 

@@ -1,4 +1,4 @@
-import { DEBUG, isInWorker } from "../lib/utillib.js";
+import { DEBUG, getNow, isInWorker } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 
 export var ftosolver = (function() {
@@ -450,7 +450,7 @@ export var ftosolver = (function() {
 			phase1Init();
 		}
 
-		var tt = $.now();
+		var tt = getNow();
 		var idxs = phase1GenIdxs(fc);
 		var syms = idxs[1];
 		idxs = idxs[0];
@@ -463,7 +463,7 @@ export var ftosolver = (function() {
 			return p1sols.length >= N_PHASE1_SOLS;
 		});
 
-		tt = $.now() - tt;
+		tt = getNow() - tt;
 		for (var i = 0; i < p1sols.length; i++) {
 			p1sols[i].push(tt);
 		}
@@ -666,7 +666,7 @@ export var ftosolver = (function() {
 				return ufstd * N_P2CC + p2ccRecol[ufcol][cc];
 			}, phase2Moves.length, 2);
 
-			$.tryHashPrun = function(hashFunc) {
+			var tryHashPrun = function(hashFunc) {
 				var buc = new Map();
 				for (var i = 0; i < N_P2CC * N_P2UFSTD; i++) {
 					var hash = hashFunc(ufStd2Bit[~~(i / N_P2CC)], cc2Bit[i % N_P2CC]);
@@ -692,7 +692,7 @@ export var ftosolver = (function() {
 				console.log('avg: ', csum / cnt);
 			}
 
-			$.tryHashPrun(function(ufbit, ccbit) {
+			tryHashPrun(function(ufbit, ccbit) {
 				var xors = ufbit ^ ccbit;
 				xors = (xors | xors >> 1) & 0x55555555;
 				return (mathlib.bitCount(xors & 0x3f) << 2 | mathlib.bitCount(xors & 0xc0c0c0)) * 7 + mathlib.bitCount(xors & 0x3f3f00);
@@ -704,7 +704,7 @@ export var ftosolver = (function() {
 		if (!solv2) {
 			phase2Init();
 		}
-		var tt = $.now();
+		var tt = getNow();
 		var idxs = [];
 		for (var i = 0; i < solvInfos.length; i++) {
 			idxs.push([
@@ -724,7 +724,7 @@ export var ftosolver = (function() {
 			sol[i] = FtoCubie.symMulM[FtoCubie.symMulI[0][solvInfo[3]]][move >> 1] * 2 + (move & 1);
 			fc = FtoCubie.FtoMult(fc, FtoCubie.moveCube[move], null);
 		}
-		return [fc, sol, solvInfo[2], solvInfo[3], src, $.now() - tt];
+		return [fc, sol, solvInfo[2], solvInfo[3], src, getNow() - tt];
 	}
 
 	var phase3Moves = [8, 10, 12, 14];
@@ -761,7 +761,7 @@ export var ftosolver = (function() {
 			phase3Init();
 		}
 
-		var tt = $.now();
+		var tt = getNow();
 		var p3epidx = p3epMoves[1][phase3EdgeHash(fc.ep)];
 		var p3ufidx = p3ufMoves[1][phase3CcufHash(fc)];
 
@@ -773,7 +773,7 @@ export var ftosolver = (function() {
 
 			fc = FtoCubie.FtoMult(fc, FtoCubie.moveCube[move], null);
 		}
-		return [fc, sol, solvInfo[2], solvInfo[3], $.now() - tt];
+		return [fc, sol, solvInfo[2], solvInfo[3], getNow() - tt];
 	}
 
 	// convert wide moves to face moves
@@ -821,11 +821,11 @@ export var ftosolver = (function() {
 
 	FtoSolver.prototype.solveFto = function(fc, invSol) {
 		if (!solv1) {
-			var tt = $.now();
+			var tt = getNow();
 			phase1Init();
 			phase2Init();
 			phase3Init();
-			DEBUG && console.log('[ftosolver] init time:', $.now() - tt);
+			DEBUG && console.log('[ftosolver] init time:', getNow() - tt);
 		}
 		var solvInfos = solvePhase1(fc);
 

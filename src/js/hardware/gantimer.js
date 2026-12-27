@@ -1,4 +1,4 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, noop } from "../lib/utillib.js";
 import { BluetoothTimer } from "./bluetooth.js";
 import { late } from "../lib/late.js";
 
@@ -119,7 +119,7 @@ export var GanTimerDriver = execMain(function () {
             );
             return readChrct
                 .stopNotifications()
-                .catch($.noop)
+                .catch(noop)
                 .finally(function () {
                     readChrct = undefined;
                     isHardwareEvent &&

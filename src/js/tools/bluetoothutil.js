@@ -1,4 +1,4 @@
-import { DEBUG, execMain } from "../lib/utillib.js";
+import { DEBUG, execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { kernel } from "../kernel.js";
@@ -8,6 +8,8 @@ import { scramble_333 } from "../scramble/scramble_333_edit.js";
 import { tools } from "./tools.js";
 import { GiikerCube } from "../hardware/bluetooth.js";
 import { late } from "../lib/late.js";
+import { ctxDrawPolygon } from "../lib/drawing.js";
+import { create, setShown, whenLoaded } from "../lib/page";
 
 export var scrHinter = execMain(function(CubieCube) {
 	var rawScr = [];
@@ -124,13 +126,13 @@ export var scrHinter = execMain(function(CubieCube) {
 	}
 
 	function scramblePartToHtml(part, cssClass) {
-		return part && $.map(part.split(' '), function (move) { return move && ("<span class='" + cssClass + "'>" + move.trim() + "</span>") }).join('');
+		return part && part.split(' ').map(function (move) { return move && ("<span class='" + cssClass + "'>" + move.trim() + "</span>") }).join('');
 	}
 
 	function scrambleToHtml(scrTxt) {
 		var scrHtml = "";
 		var isScrambled = scrTxt.indexOf(':') == -1;
-		var scrParts = $.map(scrTxt.split(':', 3), function (part) { return part.trim() });
+		var scrParts = scrTxt.split(':', 3).map((part) => part.trim());
 		if (isScrambled) {
 			scrHtml += scramblePartToHtml(scrParts[0], 'smrtScrAct');
 			scrHtml += "<span class='smrtScrMrk'>&#x2713;</span>";
@@ -163,24 +165,20 @@ export var scrHinter = execMain(function(CubieCube) {
 
 export var giikerutil = execMain(function(CubieCube) {
 
-	var connectClick = $('<span class="click"></span>');
-	var debugClick = $('<span class="click" style="font-family:iconfont;padding-left:0.5em;">\ue69d</span>');
-	var resetClick = $('<span>' + GIIKER_RESET + '</span>').addClass('click');
-	var algCubingClick = $('<a target="_blank">' + GIIKER_RAWPRETTY.split('|')[0] + '(N/A)</a>').addClass('click');
-	var lastSolveClick = $('<a target="_blank">' + GIIKER_RAWPRETTY.split('|')[1] + '(N/A)</a>').addClass('click');
-	var canvas = $('<canvas>').css({
-		'display': 'block',
-		'box-sizing': 'content-box',
-		'margin': 'auto',
-		'padding': '5px'
-	});
-	var canvasTd = $('<tr>').append($('<td colspan=2 style="padding:0;">').append(canvas));
+	var connectClick = create('span', { className: 'click' });
+	var debugClick = create('span', { className: 'click', style: 'font-family:iconfont;padding-left:0.5em;', textContent: '\ue69d', onclick: () => debugInfo.showDialog() });
+	var resetClick = create('span', { className: 'click', innerHTML: GIIKER_RESET, onclick: () => markSolved() });
+	var algCubingClick = create('a', { className: 'click', target: '_blank', innerHTML: GIIKER_RAWPRETTY.split('|')[0] + '(N/A)' });
+	var lastSolveClick = create('a', { className: 'click', target: '_blank', innerHTML: GIIKER_RAWPRETTY.split('|')[1] + '(N/A)' });
+	var canvas = create('canvas', { style: 'display:block; box-sizing:content-box; margin:auto; padding:5px' });
+	var wide = (...content) => create('tr', {}, create('td', { colSpan: 2 }, ...content));
+	var canvasTd = create('tr', {}, create('td', { colSpan: 2, style: 'padding:0;' }, canvas));
 	var deviceName = null;
 	var batteryIcon = '<span style="font-family:iconfont;">\ueaea</span> ';
 	var slopeIcon = '<span style="font-family:iconfont;">\ue6b6</span> ';
-	var batteryTd = $('<td>').html(batteryIcon +  '??%');
-	var slopeTd = $('<td>').html(slopeIcon + '0%');
-	var statusDiv = $('<table class="table">');
+	var batteryTd = create('td', { innerHTML: batteryIcon + '??%' });
+	var slopeTd = create('td', { innerHTML: slopeIcon + '0%' });
+	var statusDiv = create('table', { className: 'table' });
 
 	var drawState = (function() {
 		var colors = [];
@@ -202,7 +200,7 @@ export var giikerutil = execMain(function(CubieCube) {
 			}
 			for (var x = 0; x < 3; x++) {
 				for (var y = 0; y < 3; y++) {
-					$.ctxDrawPolygon(ctx, colors["DLBURF".indexOf(facelet[(f * 3 + y) * 3 + x])], [
+					ctxDrawPolygon(ctx, colors["DLBURF".indexOf(facelet[(f * 3 + y) * 3 + x])], [
 						[x, x, x + 1, x + 1],
 						[y, y + 1, y + 1, y]
 					], t);
@@ -211,21 +209,18 @@ export var giikerutil = execMain(function(CubieCube) {
 		}
 
 		function drawState() {
-			if (!canvas) {
-				return;
-			}
 			if (kernel.getProp('giiVRC') != 'n' && kernel.getProp('input') == 'g') {
-				canvasTd.hide();
+				setShown(canvasTd, false);
 				return;
 			}
 			colors = kernel.getProp('colcube').match(/#[0-9a-fA-F]{3}/g);
-			canvasTd.show();
-			ctx = canvas[0].getContext('2d');
+			setShown(canvasTd, true);
+			ctx = canvas.getContext('2d');
 			var imgSize = kernel.getProp('imgSize') / 60;
-			canvas.width((10 / 4.5 * 21 * imgSize) + 'em');
-			canvas.height((21 * imgSize) + 'em');
-			canvas.attr('width', 10 * width);
-			canvas.attr('height', 4.5 * width);
+			canvas.style.width = (10 / 4.5 * 21 * imgSize) + 'em';
+			canvas.style.height = (21 * imgSize) + 'em';
+			canvas.width = 10 * width;
+			canvas.height = 4.5 * width;
 			for (var i = 0; i < 6; i++) {
 				face(i, curState);
 			}
@@ -234,31 +229,30 @@ export var giikerutil = execMain(function(CubieCube) {
 	})();
 
 	function renderStatus() {
-		if (kernel.getProp('giiVRC') != 'n' && kernel.getProp('input') == 'g') {
-			statusDiv.css('font-size', '');
-		} else {
-			statusDiv.css('font-size', '75%');
-		}
-		statusDiv.empty();
-		statusDiv.append($('<tr>').append($('<td colspan=2>').append(connectClick, debugClick)));
+		var isCubeShown = kernel.getProp('giiVRC') != 'n' && kernel.getProp('input') == 'g';
+		statusDiv.style.fontSize = isCubeShown ? '' : '75%';
+		statusDiv.replaceChildren(wide(connectClick, debugClick));
 		if (GiikerCube.isConnected() && deviceName) {
-			statusDiv.append($('<tr>').append(batteryTd, slopeTd))
-				.append($('<tr>').append($('<td colspan=2>').append(resetClick.reclk(markSolved))))
-				.append($('<tr>').append($('<td>').append(algCubingClick),$('<td>').append(lastSolveClick)))
-				.append(canvasTd);
-			connectClick.html(deviceName).reclk(disconnect);
+			statusDiv.append(
+				create('tr', {}, batteryTd, slopeTd),
+				wide(resetClick),
+				create('tr', {}, create('td', {}, algCubingClick), create('td', {}, lastSolveClick)),
+				canvasTd
+			);
+			connectClick.textContent = deviceName;
+			connectClick.onclick = disconnect;
 			drawState();
 		} else {
-			connectClick.html(TOOLS_GIIKER + '<br>' + GIIKER_CONNECT).reclk(init);
+			connectClick.innerHTML = TOOLS_GIIKER + '<br>' + GIIKER_CONNECT;
+			connectClick.onclick = init;
 		}
-		debugClick.reclk(debugInfo.showDialog);
 	}
 
 	function execFunc(fdiv) {
 		if (!fdiv) {
 			return;
 		}
-		fdiv.empty().append(statusDiv);
+		fdiv.replaceChildren(statusDiv);
 		renderStatus();
 	}
 
@@ -267,9 +261,9 @@ export var giikerutil = execMain(function(CubieCube) {
 
 	function updateBattery(value) {
 		batValue = value[0];
-		batteryTd.html(batteryIcon + (batValue || '??') + '%');
+		batteryTd.innerHTML = batteryIcon + (batValue || '??') + '%';
 		deviceName = value[1];
-		connectClick.html(deviceName);
+		connectClick.textContent = deviceName;
 	}
 
 	function pollUpdateBattery() {
@@ -283,8 +277,8 @@ export var giikerutil = execMain(function(CubieCube) {
 		}
 	}
 
-	var callback = $.noop;
-	var evtCallback = $.noop;
+	var callback = noop;
+	var evtCallback = noop;
 
 	var curRawState = mathlib.SOLVED_FACELET;
 	var curRawCubie = new CubieCube();
@@ -381,14 +375,14 @@ export var giikerutil = execMain(function(CubieCube) {
 		moveTsStart = moveTsList.length;
 		scrambleLength = 0;
 		drawState();
-		callback(curState, [], [null, $.now()], curPuzzle);
+		callback(curState, [], [null, getNow()], curPuzzle);
 	}
 
 	var moveTsList = []; //[[move, deviceTime, locTime], ...], locTime might be null
 	var moveTsStart = 0;
 
 	function giikerCallback(facelet, prevMoves, lastTs, hardware, puzzle) {
-		var locTime = $.now();
+		var locTime = getNow();
 		curPuzzle = puzzle || '333';
 		lastTs = lastTs || [locTime, locTime];
 		if (deviceName != hardware) {
@@ -523,16 +517,16 @@ export var giikerutil = execMain(function(CubieCube) {
 			moveTsStart = 0;
 		}
 		var param = tsLinearFit(moveTsList, true);
-		slopeTd.html(slopeIcon + Math.round((param[0] - 1) * 100000) / 1000 + '%');
+		slopeTd.innerHTML = slopeIcon + Math.round((param[0] - 1) * 100000) / 1000 + '%';
 	}
 
 	function updateAlgClick(click, text, setup, alg) {
 		if (setup || alg) {
-			click.attr('href', cubeutil.getAlgCubingUrl(alg, setup, curPuzzle));
+			click.href = cubeutil.getAlgCubingUrl(alg, setup, curPuzzle);
 		} else {
-			click.removeAttr('href');
+			click.removeAttribute('href');
 		}
-		click.html(text);
+		click.innerHTML = text;
 	}
 
 	function setLastSolve(solve) {
@@ -562,7 +556,7 @@ export var giikerutil = execMain(function(CubieCube) {
 		scrambleLength = 0;
 		hackedSolvedCubieInv = null;
 		hackedCubie = new CubieCube();
-		slopeTd.html(slopeIcon + '0%');
+		slopeTd.innerHTML = slopeIcon + '0%';
 		updateAlgClick(algCubingClick, GIIKER_RAWPRETTY.split('|')[0] + '(N/A)');
 		updateAlgClick(lastSolveClick, GIIKER_RAWPRETTY.split('|')[1] + '(N/A)');
 	}
@@ -691,7 +685,7 @@ export var giikerutil = execMain(function(CubieCube) {
 			hackedCubie.invFrom(curCubie);
 			CubieCube.CubeMult(targetCubie, hackedCubie, hackedSolvedCubieInv);
 			moveTsStart = moveTsList.length;
-			callback(targetCubie.toFaceCube(), [], [null, $.now()], curPuzzle);
+			callback(targetCubie.toFaceCube(), [], [null, getNow()], curPuzzle);
 		}
 		scrambleLength = moveTsList.length - moveTsStart;
 		updateRawMovesClick();
@@ -710,13 +704,13 @@ export var giikerutil = execMain(function(CubieCube) {
 			return;
 		}
 		hackedSolvedCubieInv = null;
-		callback(curState, [], [null, $.now()], curPuzzle);
+		callback(curState, [], [null, getNow()], curPuzzle);
 	}
 
 	var debugInfo = (function() {
 		var msgs = [];
 		var isShow = false;
-		var debugText = $('<textarea style="width:100%;height:100%;" readonly>');
+		var debugText = create('textarea', { style: 'width:100%;height:100%;', readOnly: true });
 
 		function closeCallback() {
 			isShow = false;
@@ -724,8 +718,8 @@ export var giikerutil = execMain(function(CubieCube) {
 
 		function showDialog() {
 			isShow = true;
-			debugText.val(msgs.join('\n'));
-			debugText[0].scrollTop = debugText[0].scrollHeight;
+			debugText.value = msgs.join('\n');
+			debugText.scrollTop = debugText.scrollHeight;
 			kernel.showDialog([debugText, closeCallback, closeCallback, closeCallback], 'share', GIIKER_DBG.split('|')[0]);
 		}
 
@@ -741,8 +735,8 @@ export var giikerutil = execMain(function(CubieCube) {
 				msgs = msgs.slice(100);
 			}
 			if (isShow) {
-				debugText.val(msgs.join('\n'));
-				debugText[0].scrollTop = debugText[0].scrollHeight;
+				debugText.value = msgs.join('\n');
+				debugText.scrollTop = debugText.scrollHeight;
 			}
 		}
 		return {
@@ -751,7 +745,7 @@ export var giikerutil = execMain(function(CubieCube) {
 		};
 	})();
 
-	$(function() {
+	whenLoaded(function() {
 		kernel.regListener('giiker', 'scramble', procSignal);
 		kernel.regListener('giiker', 'scrambling', procSignal);
 		kernel.regListener('giiker', 'scrambleX', procSignal);

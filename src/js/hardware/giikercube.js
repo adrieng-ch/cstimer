@@ -1,4 +1,4 @@
-import { DEBUG, execMain } from "../lib/utillib.js";
+import { DEBUG, execMain, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { kernel } from "../kernel.js";
 import { scramble_333 } from "../scramble/scramble_333_edit.js";
@@ -116,7 +116,7 @@ execMain(function () {
     }
 
     function parseState(value) {
-        var locTime = $.now();
+        var locTime = getNow();
 
         var valhex = toHexVal(value);
         var eo = [];
@@ -210,7 +210,7 @@ execMain(function () {
                 "characteristicvaluechanged",
                 onStateChanged,
             );
-            result = _chrct.stopNotifications().catch($.noop);
+            result = _chrct.stopNotifications().catch(noop);
             _chrct = null;
         }
         _gatt = null;

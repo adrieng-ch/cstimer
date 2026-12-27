@@ -1,6 +1,7 @@
 import { mathlib } from "../lib/mathlib.js";
 import { scrMgr } from "./scramble.js";
 import { late } from "../lib/late.js";
+import { noop } from "../lib/utillib.js";
 
 export var sq1 = (function (setNPerm, getNPerm, circle, rn) {
     function SqCubie() {
@@ -502,7 +503,7 @@ export var sq1 = (function (setNPerm, getNPerm, circle, rn) {
     _.Search_sol_string = null;
 
     function Shape_$clinit() {
-        Shape_$clinit = $.noop;
+        Shape_$clinit = noop;
         Shape_halflayer = [0, 3, 6, 12, 15, 24, 27, 30, 48, 51, 54, 60, 63];
         Shape_ShapeIdx = [];
         ShapePrun = [];
@@ -675,7 +676,7 @@ export var sq1 = (function (setNPerm, getNPerm, circle, rn) {
         Shape_halflayer;
 
     function Square_$clinit() {
-        Square_$clinit = $.noop;
+        Square_$clinit = noop;
         SquarePrun = [];
         Square_TwistMove = [];
         Square_TopMove = [];
@@ -893,7 +894,7 @@ export var sq1 = (function (setNPerm, getNPerm, circle, rn) {
     ];
 
     function CSPInit() {
-        CSPInit = $.noop;
+        CSPInit = noop;
         var s = new Shape_Shape();
         for (var csp = 0; csp < cspcases.length; csp++) {
             var curCases = [cspcases[csp]];
@@ -1142,7 +1143,7 @@ export var sq1 = (function (setNPerm, getNPerm, circle, rn) {
     scrMgr.reg("sq1pll", getPLLScramble, [pllnames, pllprobs, getPLLImage]);
 
     return {
-        initialize: $.noop,
+        initialize: noop,
         SqCubie: SqCubie,
         getRandomScramble: square1SolverGetRandomScramble,
     };

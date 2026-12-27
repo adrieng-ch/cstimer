@@ -1,4 +1,4 @@
-import { DEBUG } from "../lib/utillib.js";
+import { DEBUG, getNow } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { scrMgr } from "./scramble.js";
 import { late } from "../lib/late.js";
@@ -782,23 +782,23 @@ export var mpyr = (function () {
             initPhase1();
             initPhase2();
         }
-        var tt1 = $.now();
+        var tt1 = getNow();
         var idx = [];
         for (var i = 0; i < 6; i++) {
             idx[i] = p1e1w2Move[1][phase1e1w2Hash(i, mc)];
         }
         idx[6] = mc.getCosetIdx();
         var sol1 = solv1.solve(idx, 0, 14);
-        tt1 = $.now() - tt1;
+        tt1 = getNow() - tt1;
         for (var i = 0; i < sol1.length; i++) {
             sol1[i] = phase1Moves[sol1[i][0]] + sol1[i][1];
         }
         mc = applyMoves(mc, sol1);
         var p2epct = p2epctMoves[1][phase2EpCtHash(mc)];
         var p2eoco = p2eocoMoves[1][phase2EoCoHash(mc)];
-        var tt2 = $.now();
+        var tt2 = getNow();
         var sol2 = solv2.solve([p2epct, p2eoco], 0, 20);
-        tt2 = $.now() - tt2;
+        tt2 = getNow() - tt2;
         for (var i = 0; i < sol2.length; i++) {
             sol2[i] = phase2Moves[sol2[i][0]] + sol2[i][1];
         }

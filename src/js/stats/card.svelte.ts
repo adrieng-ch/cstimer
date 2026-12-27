@@ -8,6 +8,7 @@ import { askToDelete, comment, setPenalty } from "./changes";
 import { showSolves } from "./report";
 import SolveCard from "./SolveCard.svelte";
 import { session, solveAt, type Solve } from "./solves";
+import { askText } from "../lib/page";
 
 export const card = $state({ index: 0, solve: undefined as Solve | undefined, isTool: false });
 
@@ -32,7 +33,7 @@ function putBack() {
     }
     if (tool) {
         card.isTool = true;
-        tool.empty().append(element);
+        tool.replaceChildren(element);
         read(session.solves.length - 1);
     }
 }
@@ -50,7 +51,7 @@ export function showCard(index: number) {
     };
     kernel.showDialog(
         [
-            globalThis.$(element),
+            element,
             putBack,
             undefined,
             putBack,
@@ -112,7 +113,7 @@ export function control(what: string) {
     } else if (what == "cmt") {
         read(last);
         putBack();
-        const text = globalThis.$.prompt(COMMENT_TITLE.replace("%d", String(last + 1)) + ":", solveAt(last)[2]);
+        const text = askText(COMMENT_TITLE.replace("%d", String(last + 1)) + ":", solveAt(last)[2]);
         if (text != null) {
             changeComment(last, text);
         }

@@ -67,7 +67,7 @@
                 <tr>
                     <td rowspan="2" style="padding-bottom:0;padding-top:0;">{name}</td>
                     <td rowspan="2" style="padding:0;width:2em;">
-                        <img alt="" style="width: 2em; height: 2em; display: block;" {@attach (img) => drawCase(id, globalThis.$(img))} />
+                        <img alt="" style="width: 2em; height: 2em; display: block;" {@attach (img) => drawCase(id, img)} />
                     </td>
                     <td rowspan="2" style="padding-bottom:0;padding-top:0;">{done}/{tried}</td>
                     <td colspan="4" style="padding:0;">

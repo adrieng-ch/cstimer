@@ -5,36 +5,41 @@ import { scramble } from "../scramble/scramble.js";
 import { storage } from "../lib/storage.js";
 import { stats } from "./stats";
 import { late } from "../lib/late.js";
+import { SVG } from "../lib/drawing.js";
+import { create, whenLoaded } from "../lib/page";
 
 execMain(function() {
 	var dlyOStr1 = TOOLS_DLYSTAT_OPT1.split('|');
-	var dateSelect = $('<select>');
-	for (var i = 0; i < 4; i++) {
-		dateSelect.append($('<option>').val('dwmy'.charAt(i)).html(dlyOStr1[i]));
-	}
-	dateSelect.val('d');
-
-	var sodSelect = $('<select>');
-	for (var i = 0; i < 24; i++) {
-		var hh = ('0' + i).slice(-2) + ':00';
-		sodSelect.append($('<option>').val(i).html(hh));
+	function createSelect(options, value, onchange) {
+		var select = create('select', { onchange }, ...options.map(createOption));
+		select.value = value;
+		return select;
 	}
 
+	function createOption([value, label]) {
+		return create('option', { value, innerHTML: label });
+	}
+
+	var dateSelect = createSelect(Array.from('dwmy', (period, i) => [period, dlyOStr1[i]]), 'd', updateTable);
+	var sodSelect = createSelect(Array.from({ length: 24 }, (_, i) => [i, ('0' + i).slice(-2) + ':00']), 0, updateTable);
 	var dlyOStr2 = TOOLS_DLYSTAT_OPT2.split('|');
-	var sowSelect = $('<select>');
-	for (var i = 0; i < 7; i++) {
-		sowSelect.append($('<option>').val((i + 3) % 7).html(dlyOStr2[i]));
-	}
-	sowSelect.val(3);
+	var sowSelect = createSelect(Array.from({ length: 7 }, (_, i) => [(i + 3) % 7, dlyOStr2[i]]), 3, updateTable);
 
 	var tableStat = [];
 	var idxPrev = 0;
 	var n_col = 3;
 
-	var nextTd = $('<td class="click">').html('&gt;');
-	var prevTd = $('<td class="click">').html('&lt;');
-	var incTd = $('<td class="click">').html('+');
-	var decTd = $('<td class="click">').html('-');
+	function createButton(label, action) {
+		return create('td', { className: 'click', textContent: label, onclick: function() {
+			action();
+			genTable();
+		} });
+	}
+
+	var nextTd = createButton('>', () => idxPrev--);
+	var prevTd = createButton('<', () => idxPrev = Math.min(idxPrev + 1, 0));
+	var incTd = createButton('+', () => n_col++);
+	var decTd = createButton('-', () => n_col = Math.max(1, n_col - 1));
 
 	function getPidx(timestamp, period, offset, sow) {
 		timestamp -= offset;
@@ -101,56 +106,41 @@ execMain(function() {
 		});
 	}
 
-	function procClick(e) {
-		var val = $(e.target).html();
-		if (val == '&gt;') {
-			idxPrev--;
-		} else if (val == '&lt;') {
-			idxPrev = Math.min(idxPrev + 1, 0);
-		} else if (val == '+') {
-			n_col++;
-		} else if (val == '-') {
-			n_col = Math.max(1, n_col - 1);
-		}
-		genTable();
-	}
-
 	function genTable() {
 		if (!tableEnabled) {
 			return;
 		}
-		var period = dateSelect.val();
-		var offset = sodSelect.val() * 3600 + (new Date().getTimezoneOffset() * 60);
-		var sow = ~~sowSelect.val();
+		var period = dateSelect.value;
+		var offset = sodSelect.value * 3600 + (new Date().getTimezoneOffset() * 60);
+		var sow = ~~sowSelect.value;
 		var curPidx = getPidx(+new Date / 1000, period, offset, sow);
-		var table = $('<table class="table">');
 		var dlyStr = TOOLS_DLYSTAT1.split('|');
-		toolDiv.empty().append(
-			dlyStr[0], dateSelect.rechg(updateTable),
-			' ' + dlyStr[1], sodSelect.rechg(updateTable),
-			' ' + dlyStr[2], sowSelect.rechg(updateTable),
-			'<br>', table);
 		var sessionData = JSON.parse(kernel.getProp('sessionData'));
 		var rankIdx = getSessionIdxList();
 
-		var tr0 = $('<tr>').append(prevTd.reclk(procClick), nextTd.reclk(procClick));
-		var tr1 = $('<tr>').append(incTd.reclk(procClick), decTd.reclk(procClick));
+		var tr0 = create('tr', {}, prevTd, nextTd);
+		var tr1 = create('tr', {}, incTd, decTd);
 		for (var i = 0; i < n_col; i++) {
-			tr0.append($('<td rowspan=2>').html(pidx2str(curPidx - i + idxPrev, period, offset, sow).replace(' ', '<br>')));
+			tr0.append(create('td', { rowSpan: 2, innerHTML: pidx2str(curPidx - i + idxPrev, period, offset, sow).replace(' ', '<br>') }));
 		}
-		table.append(tr0, tr1);
+		var table = create('table', { className: 'table' }, tr0, tr1);
 		for (var i = 0; i < rankIdx.length; i++) {
 			var idx = rankIdx[i];
 			if (Object.keys(tableStat[idx] || {}).length == 0) {
 				continue;
 			}
-			var tr = $('<tr>').append($('<td colspan=2>').html(sessionData[idx]['name']));
+			var tr = create('tr', {}, create('td', { colSpan: 2, innerHTML: sessionData[idx]['name'] }));
 			for (var j = 0; j < n_col; j++) {
 				var data = tableStat[idx][curPidx - j + idxPrev];
-				tr.append($('<td>').html(data ? (data[1] + '/' + data[0]) : '-'));
+				tr.append(create('td', { textContent: data ? (data[1] + '/' + data[0]) : '-' }));
 			}
 			table.append(tr);
 		}
+		toolDiv.replaceChildren(
+			dlyStr[0], dateSelect,
+			' ' + dlyStr[1], sodSelect,
+			' ' + dlyStr[2], sowSelect,
+			create('br'), table);
 	}
 
 	var tableEnabled = false;
@@ -166,9 +156,9 @@ execMain(function() {
 		if (isHeat) {
 			return idxs.join(',') + '|' + off;
 		}
-		var period = dateSelect.val();
-		var sow = period == 'w' ? ~~sowSelect.val() : 0;
-		return period + '|' + (sodSelect.val() * 3600 + off) + '|' + sow + '|' + idxs.join(',');
+		var period = dateSelect.value;
+		var sow = period == 'w' ? ~~sowSelect.value : 0;
+		return period + '|' + (sodSelect.value * 3600 + off) + '|' + sow + '|' + idxs.join(',');
 	}
 
 	function updateFunc(isHeat) {
@@ -205,9 +195,9 @@ execMain(function() {
 				return;
 			}
 			tableSessionKeys = tableKeys;
-			var curPeriod = dateSelect.val();
-			var curOffset = sodSelect.val() * 3600 + (new Date().getTimezoneOffset() * 60);
-			var curSow = ~~sowSelect.val();
+			var curPeriod = dateSelect.value;
+			var curOffset = sodSelect.value * 3600 + (new Date().getTimezoneOffset() * 60);
+			var curSow = ~~sowSelect.value;
 			var tag = ++tableTag;
 			genPeriodStat(getSessionIdxList(), function(ts) {
 				return getPidx(ts, curPeriod, curOffset, curSow);
@@ -221,10 +211,16 @@ execMain(function() {
 		}
 	}
 
-	var updateTable = updateFunc.bind(undefined, false);
-	var updateHeat = updateFunc.bind(undefined, true);
+	function updateTable() {
+		updateFunc(false);
+	}
 
-	var toolDiv = $('<div style="text-align:center;font-size:0.7em;"></div>');
+	function updateHeat() {
+		updateFunc(true);
+	}
+
+	var toolStyle = 'text-align:center;font-size:0.7em;';
+	var toolDiv = create('div', { style: toolStyle });
 
 	var heatEnabled = false;
 	var heatTag = 0;
@@ -233,8 +229,8 @@ execMain(function() {
 	var heatColors = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'];
 	var heatMonths = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 	var heatDays = 'Sun Mon Tue Wed Thu Fri Sat'.split(' ');
-	var heatSelect = $('<select>');
-	var heatInfo = $('<div style="display:inline-block;vertical-align:middle;margin-left:0.5rem;font-size:0.75rem;line-height:1rem;white-space:nowrap;"></div>');
+	var heatSelect = create('select', { onchange: updateHeat });
+	var heatInfo = create('div', { style: 'display:inline-block;vertical-align:middle;margin-left:0.5rem;font-size:0.75rem;line-height:1rem;white-space:nowrap;' });
 	var heatWeeks = [];
 	var heatMonthTotals = {};
 	var heatOff = 0;
@@ -256,7 +252,7 @@ execMain(function() {
 			var ym = mathlib.time2str(day * 86400 + heatOff, '%Y-%M');
 			var total = heatMonthTotals[ym] || 0;
 			if (total) {
-				heatInfo.html(ym + ': ' + total);
+				heatInfo.textContent = ym + ': ' + total;
 			}
 			return;
 		}
@@ -266,14 +262,19 @@ execMain(function() {
 		day += row;
 		var n = heatStat[day] || 0;
 		if (n) {
-			heatInfo.html(mathlib.time2str(day * 86400 + heatOff, '%Y-%M-%D') + ': ' + n);
+			heatInfo.textContent = mathlib.time2str(day * 86400 + heatOff, '%Y-%M-%D') + ': ' + n;
 		}
 	}
 
-	var heatGrid = $('<div style="overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none"></div>');
-	var heatDiv = toolDiv.clone().append(
-		heatSelect, heatInfo, '<br>',
-		$('<div style="overflow:hidden;max-width:min(30em, 80vw);height:7.275rem"></div>').append(heatGrid));
+	var heatGrid = create('div', { style: 'overflow-x:auto;overflow-y:hidden;scrollbar-width:none', onwheel: function(e) {
+		if (!e.ctrlKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+			heatGrid.scrollLeft += e.deltaY;
+			e.preventDefault();
+		}
+	} });
+	var heatDiv = create('div', { style: toolStyle },
+		heatSelect, heatInfo, create('br'),
+		create('div', { style: 'overflow:hidden;max-width:min(30em, 80vw);height:7.275rem' }, heatGrid));
 
 	function heatLevel(n) {
 		if (!n) {
@@ -286,34 +287,32 @@ execMain(function() {
 		if (!heatEnabled) {
 			return;
 		}
-		var prev = heatSelect.val() || 'cur';
+		var prev = heatSelect.value || 'cur';
 		var sessionData = JSON.parse(kernel.getProp('sessionData'));
 		var allIdxs = getSessionIdxList();
-		heatSelect.empty().append(
-			$('<option>').val('cur').html(TOOLS_DLYHEAT_CURSESSION),
-			$('<option>').val('all').html(TOOLS_DLYHEAT_ALLSESSION)
-		);
+		var options = [['cur', TOOLS_DLYHEAT_CURSESSION], ['all', TOOLS_DLYHEAT_ALLSESSION]];
 		var scrTypes = [];
 		for (var i = 0; i < allIdxs.length; i++) {
 			var idx = allIdxs[i];
 			var data = sessionData[idx] || {};
-			heatSelect.append($('<option>').val('s:' + idx).html(data['name']));
+			options.push(['s:' + idx, data['name']]);
 			var scr = (data['opt'] || {})['scrType'] || '333';
-			if ($.inArray(scr, scrTypes) == -1) {
+			if (scrTypes.indexOf(scr) == -1) {
 				scrTypes.push(scr);
 			}
 		}
 		for (var i = 0; i < scrTypes.length; i++) {
-			heatSelect.append($('<option>').val('t:' + scrTypes[i]).html(scramble.getTypeName(scrTypes[i])));
+			options.push(['t:' + scrTypes[i], scramble.getTypeName(scrTypes[i])]);
 		}
-		heatSelect.val(prev);
-		if (heatSelect.val() != prev) {
-			heatSelect.val('cur');
+		heatSelect.replaceChildren(...options.map(createOption));
+		heatSelect.value = prev;
+		if (heatSelect.value != prev) {
+			heatSelect.value = 'cur';
 		}
 	}
 
 	function heatIdxList() {
-		var filter = heatSelect.val();
+		var filter = heatSelect.value;
 		if (filter == 'cur') {
 			return [~~kernel.getProp('session')];
 		}
@@ -333,7 +332,7 @@ execMain(function() {
 	}
 
 	function genHeat(stat, off) {
-		heatGrid.empty();
+		heatGrid.replaceChildren();
 		heatWeeks = [];
 		heatMonthTotals = {};
 		heatOff = off;
@@ -357,7 +356,7 @@ execMain(function() {
 		var endWeek = Math.floor((maxDay + 4) / 7);
 		var cols = endWeek - startWeek + 1;
 		var sp = 0.125, cell = 0.75, stride = 0.875, headH = 0.9, labelW = 1.75;
-		var svg = new $.svg();
+		var svg = new SVG();
 		svg.height = 7.275;
 		var fontStyle = {
 			'fill': kernel.getProp('col-font') || '#000000',
@@ -421,13 +420,14 @@ execMain(function() {
 			}
 			svg.addText(heatDays[row], [sp + outCols * stride + labelW / 2, rowY + cell / 2], fontStyle, 0);
 		}
-		var img = $('<img>')
-			.attr('src', 'data:image/svg+xml;base64,' + btoa(svg.render()))
-			.attr('draggable', 'false')
-			.attr('style', 'display:block;margin:auto;width:' + svg.width + 'rem;height:' + svg.height + 'rem;')
-			.on('mousemove click', heatHover);
-		heatGrid.append(img);
-		heatGrid[0].scrollLeft = heatGrid[0].scrollWidth;
+		heatGrid.append(create('img', {
+			src: 'data:image/svg+xml;base64,' + btoa(svg.render()),
+			draggable: false,
+			style: 'display:block;margin:auto;width:' + svg.width + 'rem;height:' + svg.height + 'rem;',
+			onmousemove: heatHover,
+			onclick: heatHover
+		}));
+		heatGrid.scrollLeft = heatGrid.scrollWidth;
 	}
 
 	function procDlystatProperty(signal, value) {
@@ -454,24 +454,16 @@ execMain(function() {
 			return;
 		}
 		if (isHeat) {
-			fdiv.empty().append(heatDiv);
-			heatSelect.rechg(updateHeat);
-			heatGrid.unbind('wheel').on('wheel', function(e) {
-				var oe = e.originalEvent || e;
-				if (!oe.ctrlKey && Math.abs(oe.deltaY) > Math.abs(oe.deltaX)) {
-					this.scrollLeft += oe.deltaY;
-					e.preventDefault();
-				}
-			});
+			fdiv.replaceChildren(heatDiv);
 			updateHeatSelect();
 			updateHeat();
 		} else {
-			fdiv.empty().append(toolDiv);
+			fdiv.replaceChildren(toolDiv);
 			updateTable();
 		}
 	}
 
-	$(function() {
+	whenLoaded(function() {
 		if (typeof late.tools != "undefined") {
 			late.tools.regTool('dlyheat', TOOLS_DLYSTAT + '>' + 'Heat Map', execFunc.bind(undefined, true));
 			late.tools.regTool('dlystat', TOOLS_DLYSTAT + '>' + 'Table', execFunc.bind(undefined, false));
@@ -483,12 +475,12 @@ execMain(function() {
 				var idx = ~~kernel.getProp('session'), off = new Date().getTimezoneOffset() * 60;
 				if (tableEnabled) {
 					var data = tableStat[idx] = tableStat[idx] || {};
-					var bucket = getPidx(time[3], dateSelect.val(), sodSelect.val() * 3600 + off, ~~sowSelect.val());
+					var bucket = getPidx(time[3], dateSelect.value, sodSelect.value * 3600 + off, ~~sowSelect.value);
 					data[bucket] = data[bucket] || [0, 0];
 					data[bucket][0] += 1;
 					data[bucket][1] += time[0][0] != -1;
 				}
-				if (heatEnabled && $.inArray(idx, heatIdxList()) != -1) {
+				if (heatEnabled && heatIdxList().indexOf(idx) != -1) {
 					var day = Math.floor((time[3] - off) / 86400);
 					heatStat[day] = (heatStat[day] || 0) + 1;
 				}

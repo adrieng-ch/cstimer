@@ -5,10 +5,11 @@ import { svelteTool } from "../tools/svelte-tool.svelte";
 import { stats } from "./stats";
 import { methods } from "./training";
 import TrainStat from "./TrainStat.svelte";
+import { whenLoaded } from "../lib/page";
 
 const tool = svelteTool(TrainStat);
 
-$(() => {
+whenLoaded(() => {
     late.tools.regTool("trainstat", TOOLS_TRAINSTAT, tool.exec);
     stats.regUtil("trainstat", tool.update);
     kernel.regListener("trainstat", "property", tool.update, /^scrType$/);

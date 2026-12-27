@@ -36,7 +36,7 @@
             debug = { div, ...mount(StackmatDebug, { target: div, props: { onsample: showDebug } }) };
         }
         const { div, start, stop } = debug;
-        kernel.showDialog([globalThis.$(div), stop, stop, stop], "share", debugTitle, start);
+        kernel.showDialog([div, stop, stop, stop], "share", debugTitle, start);
     }
 
     function changeDevice(event: Event) {

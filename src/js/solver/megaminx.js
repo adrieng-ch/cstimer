@@ -1,4 +1,4 @@
-import { DEBUG } from "../lib/utillib.js";
+import { DEBUG, getNow, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 
 export var mgmsolver = (function() {
@@ -470,8 +470,8 @@ export var mgmsolver = (function() {
 	}
 
 	function init() {
-		init = $.noop;
-		var tt = $.now();
+		init = noop;
+		var tt = getNow();
 		createMoveCube();
 
 		function setTwst4(arr, idx, base) {
@@ -545,7 +545,7 @@ export var mgmsolver = (function() {
 				}
 			}
 		}
-		DEBUG && console.log('[mgmsolver] base init finished, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] base init finished, tt=', getNow() - tt);
 	}
 
 	function move2str(moves) {
@@ -642,13 +642,13 @@ export var mgmsolver = (function() {
 	}
 
 	function initKlm() {
-		initKlm = $.noop;
+		initKlm = noop;
 		init();
-		var tt = $.now();
+		var tt = getNow();
 		initKlmPhase1();
 		initKlmPhase2();
 		initKlmPhase3();
-		DEBUG && console.log('[mgmsolver] klm init finished, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] klm init finished, tt=', getNow() - tt);
 	}
 
 	function solveKlmCubie(cc, useSym) {
@@ -660,7 +660,7 @@ export var mgmsolver = (function() {
 		kc0.copy(cc);
 
 		var idx;
-		var tt = $.now();
+		var tt = getNow();
 		var sols = [];
 		var solsym = 0;
 
@@ -685,10 +685,10 @@ export var mgmsolver = (function() {
 			kc0.copy(kc1);
 			move[0] = MgmCubie.symMulM[MgmCubie.symMulI[0][solsym]][move[0]];
 		}
-		DEBUG && console.log('[mgmsolver] KlmPhase1s in ', $.now() - tt, 'ms', sol1.length, 'move(s) sym=', ksym);
+		DEBUG && console.log('[mgmsolver] KlmPhase1s in ', getNow() - tt, 'ms', sol1.length, 'move(s) sym=', ksym);
 
 		//klmPhase2
-		tt = $.now();
+		tt = getNow();
 		var idx2s = [];
 		for (var s = 0; s < (useSym ? 5 : 1); s++) {
 			MgmCubie.MgmMult3(MgmCubie.symCube[MgmCubie.symMulI[0][s]], kc0, MgmCubie.symCube[s], kc1);
@@ -709,7 +709,7 @@ export var mgmsolver = (function() {
 			kc0.copy(kc1);
 			move[0] = MgmCubie.symMulM[MgmCubie.symMulI[0][solsym]][move[0]];
 		}
-		DEBUG && console.log('[mgmsolver] KlmPhase2s in ', $.now() - tt, 'ms', sol2.length, 'move(s) sym=', ksym);
+		DEBUG && console.log('[mgmsolver] KlmPhase2s in ', getNow() - tt, 'ms', sol2.length, 'move(s) sym=', ksym);
 
 		//klmPhase3
 		val0 = klmPhase3Coord.get(kc0);
@@ -718,9 +718,9 @@ export var mgmsolver = (function() {
 		MgmCubie.MgmMult3(MgmCubie.symCube[MgmCubie.symMulI[0][29]], kc0, MgmCubie.symCube[29], kc1);
 		var val2 = klmPhase3Coord.get(kc1);
 		idx = [(val0[0] * 24 + val0[1]) * 81 + val0[2], (val1[0] * 24 + val1[1]) * 81 + val1[2], (val2[0] * 24 + val2[1]) * 81 + val2[2]];
-		tt = $.now();
+		tt = getNow();
 		var sol3 = klmSolv3.solve(idx, 0, 14);
-		DEBUG && console.log('[mgmsolver] KlmPhase3 in ', $.now() - tt, 'ms', sol3.length, 'move(s)');
+		DEBUG && console.log('[mgmsolver] KlmPhase3 in ', getNow() - tt, 'ms', sol3.length, 'move(s)');
 		for (var i = 0; i < sol3.length; i++) {
 			var move = sol3[i];
 			move[0] = MgmCubie.symMulM[MgmCubie.symMulI[0][solsym]][move[0]];
@@ -745,7 +745,7 @@ export var mgmsolver = (function() {
 	 * SOLE_EO: 0 = no ori, 1 = edge ori, 2 = corner ori
 	 */
 	function BlockSolver(edges, corns, N_EDGE, N_CORN, N_MOVE, SOLV_ORI) {
-		var tt = $.now();
+		var tt = getNow();
 
 		var mgmECoord = new ECombCoord(edges);
 		var mgmCCoord = new CCombCoord(corns);
@@ -831,7 +831,7 @@ export var mgmsolver = (function() {
 		this.N_EDGE = N_EDGE;
 		this.N_CORN = N_CORN;
 		this.N_ELEN = edges.length;
-		DEBUG && console.log('[mgmsolver] mgm init, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] mgm init, tt=', getNow() - tt);
 	}
 
 	BlockSolver.prototype.getIdx = function(cc) {
@@ -846,7 +846,7 @@ export var mgmsolver = (function() {
 	}
 
 	BlockSolver.prototype.solve = function(kc0) {
-		var tt = $.now();
+		var tt = getNow();
 		var kc1 = new MgmCubie();
 		var idx = this.getIdx(kc0);
 		var sol = this.solv.solve(idx, 0, 30);
@@ -855,12 +855,12 @@ export var mgmsolver = (function() {
 			MgmCubie.MgmMult(kc0, MgmCubie.moveCube[move[0] * 4 + move[1]], kc1);
 			kc0.copy(kc1);
 		}
-		DEBUG && console.log('[mgmsolver] block solved, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] block solved, tt=', getNow() - tt);
 		return sol;
 	}
 
 	BlockSolver.prototype.solveMulti = function(kcs, nsol) {
-		var tt = $.now();
+		var tt = getNow();
 		var kc1 = new MgmCubie();
 		var idxs = [];
 		for (var i = 0; i < kcs.length; i++) {
@@ -887,12 +887,12 @@ export var mgmsolver = (function() {
 			kcsRet.push(kc0);
 			return sols.length >= nsol;
 		});
-		DEBUG && console.log('[mgmsolver] block solved multi, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] block solved multi, tt=', getNow() - tt);
 		return [kcsRet, sols];
 	}
 
 	function BlockRURpSolver(edges, corns, N_EDGE, N_CORN, N_MOVE) {
-		var tt = $.now();
+		var tt = getNow();
 
 		var mgmEPCoord = new EPermCoord(edges);
 		var mgmCPCoord = new CPermCoord(corns);
@@ -956,7 +956,7 @@ export var mgmsolver = (function() {
 		this.mgmCCoord = { get: (cc) => mgmCPCoord.get(cc, N_CORN) * N_CORI + mgmCOCoord.get(cc, N_CORN) };
 		this.N_EDGE = N_EDGE;
 		this.N_CORN = N_CORN;
-		DEBUG && console.log('[mgmsolver] mgm init, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] mgm init, tt=', getNow() - tt);
 	}
 
 	BlockRURpSolver.prototype.getIdx = function(cc) {
@@ -969,9 +969,9 @@ export var mgmsolver = (function() {
 	BlockRURpSolver.prototype.solveMulti = BlockSolver.prototype.solveMulti;
 
 	function initMgm() {
-		initMgm = $.noop;
+		initMgm = noop;
 		init();
-		var tt = $.now();
+		var tt = getNow();
 		var edgeOrder = [6, 7, 22,  5, 20,  9, 28,  8, 24, 26,  17, 23,  15, 16, 21,  13, 14, 29,  11, 12, 27,  18, 19, 25,  0, 1, 2, 3, 4, 10];
 		var cornOrder = [6,         5,      9,      7, 8,       16,      13, 15,      12, 19,      11, 18,      14, 17,      0, 1, 2, 3, 4, 10];
 		mgmSolv1 = new BlockSolver(edgeOrder, cornOrder, 3, 1, 12);
@@ -984,7 +984,7 @@ export var mgmsolver = (function() {
 		mgmSolv8 = new BlockSolver(edgeOrder.slice(18), cornOrder.slice(10), 3, 2, 3, 1);
 		mgmSolv9 = new BlockSolver(edgeOrder.slice(21), cornOrder.slice(12), 3, 2, 2);
 		mgmSolvA = new BlockRURpSolver(edgeOrder.slice(24), cornOrder.slice(14), 6, 6, 2);
-		DEBUG && console.log('[mgmsolver] mgm init finished, tt=', $.now() - tt);
+		DEBUG && console.log('[mgmsolver] mgm init finished, tt=', getNow() - tt);
 		return;
 	}
 
@@ -997,7 +997,7 @@ export var mgmsolver = (function() {
 		kc0.copy(cc);
 
 		var idx;
-		var tt = $.now();
+		var tt = getNow();
 		var sols = [];
 		var kcs0 = [kc0];
 		var [kcs1, sol1s] = mgmSolv1.solveMulti(kcs0, 100);
@@ -1024,7 +1024,7 @@ export var mgmsolver = (function() {
 		// DEBUG && console.log(sol1s, sol2s, sol3s, sol4s, sol5s, sol6s, sol7s, sol8s, sol9s, solAs);
 		var ret = [move2str([].concat(sol1, sol2, sol3, sol4, sol5, sol6, sol7, sol8, sol9)), move2strRURp(solA)].join(' ');
 
-		DEBUG && console.log('[mgmsolver] mgm solved, tt=', $.now() - tt, 'sol_len=', ret.split(/ +/).length);
+		DEBUG && console.log('[mgmsolver] mgm solved, tt=', getNow() - tt, 'sol_len=', ret.split(/ +/).length);
 		return ret;
 	}
 

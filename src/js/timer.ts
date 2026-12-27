@@ -1,7 +1,7 @@
 import { kernel } from "./kernel.js";
 import { extLoader } from "./lib/extloader.js";
 import { late } from "./lib/late.js";
-import { DEBUG } from "./lib/utillib.js";
+import { DEBUG, getNow } from "./lib/utillib.js";
 import { keyboard } from "./timer/keyboard";
 import { lcd, setAverage, setTimerColors, showAverage, view } from "./timer/lcd.svelte";
 import { updateOffsetSoon } from "./timer/offset";
@@ -9,6 +9,7 @@ import { state, Status } from "./timer/state";
 import { setStatus } from "./timer/status";
 import { getProp, regProp, setProp, Type } from "./ui/settings";
 import { regListener } from "./ui/signals";
+import { whenLoaded } from "./lib/page";
 
 /** A way to time solves. The files in timer/ add theirs to the timer. */
 interface TimerInput {
@@ -29,8 +30,8 @@ export const timer = {
     },
     softESC: () => onkeydown({ which: SOFT_ESCAPE }),
     status: () => state.status,
-    getCurTime: () => (state.status > 0 ? $.now() - state.start! : 0),
-    getStartTime: (): number => state.start || $.now(),
+    getCurTime: () => (state.status > 0 ? getNow() - state.start! : 0),
+    getStartTime: (): number => state.start || getNow(),
     getBTDiv: () => bluetoothInstructions,
 
     input: undefined as (TimerInput & { setEnable(enable: boolean): void; parseInput(): void; clear(): void }) | undefined,
@@ -56,7 +57,7 @@ const COLORS = "#f00#0d0#dd0#080#f00";
 const RESETS = /^(?:input|phases|preScrT?|isTrainScr|giiOri|useMilli|showDiff|smallADP|giiVRC|col-timer)$/;
 
 let focusTarget: HTMLElement | undefined;
-let bluetoothInstructions: any;
+let bluetoothInstructions: HTMLElement;
 let loading: Promise<void> | undefined;
 
 const isVirtual = (input: string) => input == "v" || input == "q";
@@ -85,8 +86,8 @@ function reset() {
 
 /** Control is 256 on the left and 257 on the right, and so are shift and alt. */
 function getKeyCode(event: any): number {
-    const location = event.originalEvent?.location;
-    return event.which >= 16 && event.which <= 18 && (location == 1 || location == 2) ? 255 + location : event.which;
+    const { which, location } = event;
+    return which >= 16 && which <= 18 && (location == 1 || location == 2) ? 255 + location : which;
 }
 
 function currentInput(): TimerInput | undefined {
@@ -147,7 +148,7 @@ function onkeyup(event: any) {
 function onCubeEvent(info: string) {
     if (info == "disconnect") {
         DEBUG && console.log("Bluetooth Cube is disconnected");
-        $(document).trigger($.Event("keydown", { which: 27 }));
+        document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: 27 } as KeyboardEventInit));
     }
 }
 
@@ -186,11 +187,11 @@ function loadInput(input: string) {
 
 function onProperty(_signal: string, [key, value, how]: [string, any, string]) {
     if (key == "timerSize") {
-        $("#container").css("font-size", value + "em");
+        document.getElementById("container")!.style.fontSize = value + "em";
         setCubeSize(value);
     }
     if (key == "timerSize" || key == "phases") {
-        $("#multiphase").css("font-size", getProp("timerSize") / Math.max(getProp("phases"), 4) + "em");
+        document.getElementById("multiphase")!.style.fontSize = getProp("timerSize") / Math.max(getProp("phases"), 4) + "em";
     }
     if (key == "input") {
         loadInput(value);
@@ -212,9 +213,10 @@ function onProperty(_signal: string, [key, value, how]: [string, any, string]) {
     }
 }
 
-$(() => {
+whenLoaded(() => {
     regListener("timer", "avg", (_signal, value) => setAverage(value));
-    bluetoothInstructions = $(".instruction").appendTo(kernel.temp);
+    bluetoothInstructions = document.querySelector<HTMLElement>(".instruction")!;
+    kernel.temp.append(bluetoothInstructions);
     regListener(
         "timer",
         "property",
@@ -225,7 +227,7 @@ $(() => {
     for (const signal of ["button", "session", "scrfix"]) {
         regListener("timer", signal, () => updateOffset());
     }
-    $(window).bind("resize", () => updateOffset());
+    addEventListener("resize", () => updateOffset());
     regProp("vrc", "vrcSpeed", Type.select, PROPERTY_VRCSPEED, [100, [0, 50, 100, 200, 500, 1000], "\u221E|20|10|5|2|1".split("|")], 1);
     regProp("vrc", "vrcOri", Type.select, PROPERTY_VRCORI, ["6,12", ["6,12", "10,11"], ["UF", "URF"]], 1);
     regProp("vrc", "vrcMP", Type.select, PROPERTY_VRCMP, ["n", ["n", "cfop", "fp", "cf4op", "cf4o2p2", "roux"], PROPERTY_VRCMPS.split("|")], 1);

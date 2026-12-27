@@ -2,6 +2,7 @@ import { DEBUG, execMain } from "./lib/utillib.js";
 import { kernel } from "./kernel.js";
 import { timer } from "./timer";
 import { late } from "./lib/late.js";
+import { contentWidth, create, setShown, whenLoaded } from "./lib/page";
 
 export var shortcuts = execMain(function(){
 	
@@ -87,7 +88,7 @@ export var shortcuts = execMain(function(){
 		var offX = e.pageX;
 		var offY = e.pageY;
 		if (e.type.startsWith('touch')) {
-			var ep = e.originalEvent.touches[0] || e.originalEvent.changedTouches[0];
+			var ep = e.touches[0] || e.changedTouches[0];
 			offX = ep.pageX;
 			offY = ep.pageY;
 		}
@@ -102,19 +103,18 @@ export var shortcuts = execMain(function(){
 			return;
 		}
 		touchPoint = getOffXY(e);
-		astDiv && astDiv.css({
-			'left': touchPoint[0],
-			'top': touchPoint[1],
-			'opacity': 0.0
-		}).show();
+		astDiv.style.left = touchPoint[0] + 'px';
+		astDiv.style.top = touchPoint[1] + 'px';
+		astDiv.style.opacity = 0;
+		setShown(astDiv, true);
 	}
 
 	function onTouchEnd(e) {
 		DEBUG && console.log('[shortcut] touch end', e);
 		clearLongTouch();
-		astDiv && astDiv.hide();
+		setShown(astDiv, false);
 		if (hitGesture != -1) {
-			touchElem[hitGesture].removeClass('hit');
+			touchElem[hitGesture].classList.remove('hit');
 			timer.softESC();
 			Promise.resolve().then(performAction.bind(null, gestures[hitGesture]));
 		}
@@ -130,16 +130,16 @@ export var shortcuts = execMain(function(){
 		var movePoint = getOffXY(e);
 		var moveDis = Math.hypot(movePoint[0] - touchPoint[0], movePoint[1] - touchPoint[1]);
 		if (hitGesture != -1) {
-			touchElem[hitGesture].removeClass('hit');
+			touchElem[hitGesture].classList.remove('hit');
 		}
-		if (moveDis <= touchElem[0].width()) {
+		if (moveDis <= contentWidth(touchElem[0])) {
 			hitGesture = -1;
-			astDiv && astDiv.css('opacity', moveDis / touchElem[0].width());
+			astDiv.style.opacity = moveDis / contentWidth(touchElem[0]);
 		} else {
 			var theta = -Math.atan2(movePoint[1] - touchPoint[1], movePoint[0] - touchPoint[0]);
 			hitGesture = Math.floor(theta / Math.PI * 4 + 8.5) % 8;
-			astDiv && astDiv.css('opacity', 1);
-			touchElem[hitGesture].addClass('hit');
+			astDiv.style.opacity = 1;
+			touchElem[hitGesture].classList.add('hit');
 			timer.softESC();
 		}
 	}
@@ -168,19 +168,18 @@ export var shortcuts = execMain(function(){
 	var touchElem = [];
 	var astDiv;
 
-	$(function() {
+	whenLoaded(function() {
 		kernel.regListener('shortcut', 'keydown', onkeydown);
 		kernel.regProp('tools', 'useKSC', 0, PROPERTY_USEKSC, [true]);
 		kernel.regProp('tools', 'useGES', 0, PROPERTY_USEGES, [true]);
-		astDiv = $('<div id="astouch">').appendTo('body');
 		var r = 1.5 / Math.sin(Math.PI / 8);
-		for (var i = 0; i < 8; i++) {
-			touchElem[i] = touchElem[i] || $('<span class="astouch"/>').appendTo(astDiv);
-			touchElem[i].css({
-				'left': r * Math.cos(i * Math.PI / 4) + 'em',
-				'top': -r * Math.sin(i * Math.PI / 4) + 'em'
-			}).text(gestures[i][2]);
-		}
+		touchElem = gestures.map((gesture, i) => create('span', {
+			className: 'astouch',
+			style: `left: ${r * Math.cos(i * Math.PI / 4)}em; top: ${-r * Math.sin(i * Math.PI / 4)}em`,
+			textContent: gesture[2]
+		}));
+		astDiv = create('div', { id: 'astouch' }, ...touchElem);
+		document.body.append(astDiv);
 	});
 
 	return {

@@ -1,23 +1,27 @@
-import { execMain } from "../lib/utillib.js";
+import { execMain, format } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { kernel } from "../kernel.js";
 import { scrMgr } from "../scramble/scramble.js";
 import { stats } from "./stats";
 import { late } from "../lib/late.js";
+import { create, setShown, whenLoaded } from "../lib/page";
+
+// [name, label]
+var METHODS = [['cf4op', 'cfop'], ['roux', 'roux'], ['cf3zb', 'cfzb']];
 
 export var recons = execMain(function() {
 	var isEnable;
 	var titleStr = TOOLS_RECONS_TITLE.split('|');
 
-	var div = $('<div style="font-size:0.9em;">');
-	var reconsClick = $('<div>').append('<a target="_blank" class="exturl click"></a>');
-	var table = $('<table class="table">');
-	var rangeSelect = $('<select>');
-	var methodSelect = $('<select>');
-	var requestBack = $('<span class="click">');
-	var tableTh = $('<tr>').append($('<th style="padding:0;">').append(methodSelect),
-		'<th>' + titleStr[0] + '</th><th>' + titleStr[1] + '</th><th>' + titleStr[2] + '</th><th>' + titleStr[3] + '</th>');
+	var reconsLink = create('a', { target: '_blank', className: 'exturl click' });
+	var rangeSelect = create('select', { onchange: procChange });
+	var methodSelect = create('select', { onchange: procChange });
+	var requestBack = create('span', { className: 'click' });
+	var tableTh = create('tr', {}, create('th', { style: 'padding:0;' }, methodSelect),
+		...titleStr.slice(0, 4).map((title) => create('th', { innerHTML: title })));
+	var tableBody = create('tbody', {}, tableTh);
+	var div = create('div', { style: 'font-size:0.9em;' }, create('table', { className: 'table', onclick: procClick }, tableBody));
 
 	function parseMove(moveStr) {
 		var movere = /^([URFDLB]w?|[EMSyxz]|2-2[URFDLB]w)(['2]?)@(\d+)$/;
@@ -215,7 +219,7 @@ export var recons = execMain(function() {
 			if (isSuperStep) {
 				curSIdx = sDataIdx[i];
 				var sval = stepSData[curSIdx];
-				str.push($.format(trTpl, [
+				str.push(format(trTpl, [
 					'',
 					sval[0],
 					sval[1] / maxSubt * 100,
@@ -227,7 +231,7 @@ export var recons = execMain(function() {
 					'click sstep'
 				]));
 			}
-			str.push($.format(trTpl, [
+			str.push(format(trTpl, [
 				sDataIdx[i] == curSIdx ? 'display:none;' : '',
 				val[0],
 				val[1] / maxSubt * 100,
@@ -239,33 +243,30 @@ export var recons = execMain(function() {
 				['oll', 'pll', 'zbll'].indexOf(val[0]) != -1 ? 'click' : ''
 			]));
 		}
-		var endTr = $('<tr>').append(tidx ? $('<td>').append(requestBack) : $('<td style="padding:0;">').append(rangeSelect),
-			'<td>' + (isPercent ? Math.round(totIns / sumSubt * 1000) / 10 + '%' : kernel.pretty(totIns)) + '</td>' +
-			'<td>' + (isPercent ? Math.round(totExec / sumSubt * 1000) / 10 + '%' : kernel.pretty(totExec)) + '</td>',
-			$('<td>').append((scramble || solve) ? reconsClick : Math.round(totMov * 10) / 10),
-			'<td>' + (totMov > 0 && totIns + totExec > 0 ? Math.round(totMov / (totIns + totExec) * 10000 ) / 10 : 'N/A') + '</td>');
-		table.empty().append(tableTh);
-		tableTh.after(str.join(''), endTr);
-		rangeSelect.rechg(procClick);
-		methodSelect.rechg(procClick);
-		table.reclk(procClick);
-		requestBack.text('No.' + tidx);
+		var cell = (content) => create('td', {}, String(content));
+		var turns = Math.round(totMov * 10) / 10;
+		tableBody.replaceChildren(tableTh);
+		tableBody.insertAdjacentHTML('beforeend', str.join(''));
+		tableBody.append(create('tr', {}, firstCell(tidx),
+			cell(isPercent ? Math.round(totIns / sumSubt * 1000) / 10 + '%' : kernel.pretty(totIns)),
+			cell(isPercent ? Math.round(totExec / sumSubt * 1000) / 10 + '%' : kernel.pretty(totExec)),
+			scramble || solve ? create('td', {}, create('div', {}, reconsLink)) : cell(turns),
+			cell(totMov > 0 && totIns + totExec > 0 ? Math.round(totMov / (totIns + totExec) * 10000 ) / 10 : 'N/A')
+		));
+		requestBack.textContent = 'No.' + tidx;
 		if (scramble || solve) {
-			reconsClick.children('a').attr('href', cubeutil.getAlgCubingUrl(solve, scramble, late.tools.getCurPuzzle())).text(Math.round(totMov * 10) / 10);
+			reconsLink.href = cubeutil.getAlgCubingUrl(solve, scramble, late.tools.getCurPuzzle());
+			reconsLink.textContent = turns;
 		}
 	}
 
+	function firstCell(isRequest) {
+		return isRequest ? create('td', {}, requestBack) : create('td', { style: 'padding:0;' }, rangeSelect);
+	}
+
 	function renderEmpty(isRequest) {
-		table.empty().append(tableTh);
-		tableTh.after(
-			$('<tr>').append(
-				isRequest ? $('<td>').append(requestBack) : $('<td style="padding:0;">').append(rangeSelect),
-				'<td colspan=4>' + TOOLS_RECONS_NODATA + '</td>')
-		);
-		rangeSelect.rechg(procClick);
-		methodSelect.rechg(procClick);
-		table.reclk(procClick);
-		requestBack.text('---');
+		tableBody.replaceChildren(tableTh, create('tr', {}, firstCell(isRequest), create('td', { colSpan: 4, innerHTML: TOOLS_RECONS_NODATA })));
+		requestBack.textContent = '---';
 	}
 
 	function execFunc(fdiv, signal) {
@@ -275,7 +276,7 @@ export var recons = execMain(function() {
 		if (/^scr/.exec(signal)) {
 			return;
 		}
-		fdiv.empty().append(div.append(table));
+		fdiv.replaceChildren(div);
 		update();
 	}
 
@@ -283,7 +284,7 @@ export var recons = execMain(function() {
 		if (!isEnable) {
 			return;
 		}
-		var method = methodSelect.val() || 'cf4op';
+		var method = methodSelect.value || 'cf4op';
 		var isPercent = method.endsWith('%');
 		method = method.replace('%', '');
 		var times = value[0];
@@ -308,7 +309,7 @@ export var recons = execMain(function() {
 			return;
 		}
 		var nsolv = stats.getTimesStatsTable().timesLen;
-		var nrec = rangeSelect.val();
+		var nrec = rangeSelect.value;
 		if (nrec == 'single') {
 			nrec = Math.min(1, nsolv);
 		} else if (nrec == 'mo5') {
@@ -324,7 +325,7 @@ export var recons = execMain(function() {
 			renderEmpty(false);
 			return;
 		}
-		var method = methodSelect.val() || 'cf4op';
+		var method = methodSelect.value || 'cf4op';
 		var isPercent = method.endsWith('%');
 		method = method.replace('%', '');
 		var steps = cubeutil.getStepNames(method);
@@ -363,9 +364,8 @@ export var recons = execMain(function() {
 		}
 	}
 
-	var casesDialogContent = $('<div>').css('padding', '1em');
-	var casesDataLink = $('<a>').css('display', 'none');
-	var casesDialog = $('<div>').append(casesDialogContent, casesDataLink);
+	var casesDialogContent = create('div', { style: 'padding:1em' });
+	var casesDialog = create('div', {}, casesDialogContent);
 
 	function exportCaseStatsData() {
 		var [method, data] = caseStat.update();
@@ -383,15 +383,9 @@ export var recons = execMain(function() {
 				caseImage: c[9]
 			}
 		});
-		var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-		var url = URL.createObjectURL(blob);
-		casesDataLink.attr({
-			href: url,
-			download: method + '_cases_stats.json'
-		}).get(0).click();
-		setTimeout(function () {
-			URL.revokeObjectURL(blob);
-		}, 5000);
+		var url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+		create('a', { href: url, download: method + '_cases_stats.json' }).click();
+		setTimeout(() => URL.revokeObjectURL(url), 5000);
 		return false;
 	}
 
@@ -404,29 +398,28 @@ export var recons = execMain(function() {
 		kernel.showDialog([casesDialog, onCloseDialog, undefined, onCloseDialog, [EXPORT_TOFILE, exportCaseStatsData]], 'casestats', TOOLS_RECONS_CASESSTAT, undefined, 'noScrollBar');
 	}
 
+	function procChange() {
+		kernel.setProp('rcMthd', methodSelect.value);
+		update();
+	}
+
 	function procClick(e) {
-		if (e.type == 'change') {
-			kernel.setProp('rcMthd', methodSelect.val());
+		var target = e.target;
+		if (['oll', 'pll', 'zbll'].indexOf(target.textContent) != -1) {
+			return showCasesDialog(target.textContent.toUpperCase());
+		}
+		if (!target.matches('.click') || target.matches('.exturl')) {
+			return;
+		}
+		if (!target.matches('.sstep')) {
 			update();
 			return;
 		}
-		var target = $(e.target);
-		if (['oll', 'pll', 'zbll'].indexOf(target.text()) != -1) {
-			return showCasesDialog(target.text().toUpperCase());
-		}
-		if (!target.is('.click') || target.is('.exturl')) {
-			return;
-		}
-		if (!target.is('.sstep')) {
-			update();
-			return;
-		}
-		var obj = target.parent();
-		var prefix = obj.attr('data') + '-';
-		obj = obj.next().next();
-		while (obj && obj.attr('data').startsWith(prefix)) {
-			obj.toggle();
-			obj = obj.next();
+		// The rows of a step come in pairs, and its parts after them
+		var row = target.parentElement;
+		var prefix = row.getAttribute('data') + '-';
+		for (row = row.nextElementSibling.nextElementSibling; (row.getAttribute('data') || '').startsWith(prefix); row = row.nextElementSibling) {
+			setShown(row, row.style.display == 'none');
 		}
 	}
 
@@ -453,22 +446,17 @@ export var recons = execMain(function() {
 		return ret;
 	}
 
-	$(function() {
+	whenLoaded(function() {
 		if (typeof late.tools != "undefined") {
 			late.tools.regTool('recons', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[0], execFunc);
 		}
 		kernel.regListener('recons', 'reqrec', reqRecons);
 		var ranges = ['single', 'mo5', 'mo12', 'mo100', 'all'];
-		for (var i = 0; i < ranges.length; i++) {
-			rangeSelect.append('<option value="' + ranges[i] + '">' + ranges[i] + '</option>');
+		rangeSelect.append(...ranges.map((range) => create('option', { value: range, textContent: range })));
+		for (var [value, label] of METHODS) {
+			methodSelect.append(create('option', { value, textContent: label }), create('option', { value: value + '%', textContent: label + '%' }));
 		}
-		var methods = [['cf4op', 'cfop'], ['roux', 'roux'], ['cf3zb', 'cfzb']];
-		for (var i = 0; i < methods.length; i++) {
-			methodSelect.append('<option value="' + methods[i][0] + '">' + methods[i][1] + '</option>');
-			methodSelect.append('<option value="' + methods[i][0] + '%">' + methods[i][1] + '%</option>');
-		}
-		methodSelect.val(kernel.getProp('rcMthd', 'cf4op'));
-
+		methodSelect.value = kernel.getProp('rcMthd', 'cf4op');
 	});
 
 	(function() {
@@ -530,17 +518,18 @@ export var caseStat = execMain(function() {
 	var isEnable;
 	var titleStr = TOOLS_RECONS_TITLE.split('|');
 
-	var div = $('<div style="font-size:0.9em;">');
-	var table = $('<table class="table">');
-	var methodStepSelect = $('<select>');
-	var tableTh = $('<tr>').append(
-		$('<th>').attr('colspan', 2).css('padding', '0').append(methodStepSelect),
-		$('<th>').addClass('click').attr('data-sort-column', 2).append('N'),
-		$('<th>').addClass('click').attr('data-sort-column', 5).append(titleStr[0]),
-		$('<th>').addClass('click').attr('data-sort-column', 6).append(titleStr[1]),
-		$('<th>').addClass('click').attr('data-sort-column', 7).append(titleStr[2]),
-		$('<th>').addClass('click').attr('data-sort-column', 8).append(titleStr[3])
+	var methodStepSelect = create('select', { onchange: procMethodChange });
+	var sortable = (label, column) => create('th', { className: 'click', innerHTML: label, onclick: () => sortBy(column) });
+	var tableTh = create('tr', {},
+		create('th', { colSpan: 2, style: 'padding:0' }, methodStepSelect),
+		sortable('N', 2),
+		sortable(titleStr[0], 5),
+		sortable(titleStr[1], 6),
+		sortable(titleStr[2], 7),
+		sortable(titleStr[3], 8)
 	);
+	var tableBody = create('tbody', {}, tableTh);
+	var div = create('div', { style: 'font-size:0.9em;' }, create('table', { className: 'table' }, tableBody));
 	var steps = {
 		cf4op_PLL: { method: 'cf4op', step: 'PLL', type: 'pll', stage: 0 },
 		cf4op_OLL: { method: 'cf4op', step: 'OLL', type: 'oll', stage: 1 },
@@ -553,7 +542,7 @@ export var caseStat = execMain(function() {
 		}
 		var nsolv = stats.getTimesStatsTable().timesLen;
 		var nrec = nsolv;
-		var methodStep = methodStepSelect.val() || 'cf4op_PLL';
+		var methodStep = methodStepSelect.value || 'cf4op_PLL';
 		var cfg = steps[methodStep] || steps.cf4op_PLL;
 		var names = scrMgr.getExtra(cfg.type, 0);
 		var imgGen = scrMgr.getExtra(cfg.type, 2);
@@ -573,7 +562,7 @@ export var caseStat = execMain(function() {
 			}
 		}
 
-		table.empty().append(tableTh.reclk(procHeaderClick));
+		tableBody.replaceChildren(tableTh);
 
 		var maxSubt = 0;
 		for (var i = 0; i < names.length; i++) {
@@ -609,13 +598,11 @@ export var caseStat = execMain(function() {
 			return a[sortCol] - b[sortCol];
 		});
 
-		var barClasses = ['sty2', ''];
 		for (var row of trdata) {
-			row.push(renderCaseRow(table, row, imgGen, barClasses).attr('src'));
+			row.push(renderCaseRow(row, imgGen).src);
 		}
-		methodStepSelect.rechg(procMethodChange);
 		if (nvalid == 0) {
-			tableTh.after('<tr><td colspan=7>' + TOOLS_RECONS_NODATA + '</td></tr>');
+			tableBody.append(create('tr', {}, create('td', { colSpan: 7, innerHTML: TOOLS_RECONS_NODATA })));
 			return [cfg.step, []];
 		}
 		return [cfg.step, trdata];
@@ -625,44 +612,33 @@ export var caseStat = execMain(function() {
 		return '<span class="cntbar' + (cls ? ' ' + cls : '') + '" style="height:0.25em;float:left;border:none;width:' + width + '%;">&nbsp;</span>';
 	}
 
-	function renderCaseRow(table, row, imgGen, barClasses) {
-		var cells = '';
-		for (var i = 5; i < row.length; i++) {
-			cells += '<td style="padding-bottom:0;padding-top:0;">' + row[i] + '</td>';
-		}
-		var tr = $('<tr>' +
-			'<td rowspan=2 style="padding-bottom:0;padding-top:0;">' + row[1] + '</td>' +
-			'<td rowspan=2 style="padding:0;width:2em;"><img/></td>' +
-			'<td rowspan=2 style="padding-bottom:0;padding-top:0;">' + row[2] + '</td>' +
-			'<td colspan=4 style="padding:0;">' +
-			bar(row[3], barClasses[0]) + bar(row[4], barClasses[1]) +
-			'</td></tr><tr>' + cells + '</tr>');
-		var img = tr.find('img');
-		img.css({
-			'width': '2em',
-			'height': '2em',
-			'display': 'block'
-		});
+	/** Returns the picture */
+	function renderCaseRow(row, imgGen) {
+		var tdStyle = 'style="padding-bottom:0;padding-top:0;"';
+		var cells = row.slice(5).map((value) => `<td ${tdStyle}>${value}</td>`).join('');
+		tableBody.insertAdjacentHTML('beforeend', '<tr>' +
+			`<td rowspan="2" ${tdStyle}>${row[1]}</td>` +
+			'<td rowspan="2" style="padding:0;width:2em;"></td>' +
+			`<td rowspan="2" ${tdStyle}>${row[2]}</td>` +
+			'<td colspan="4" style="padding:0;">' + bar(row[3], 'sty2') + bar(row[4], '') + '</td>' +
+			`</tr><tr>${cells}</tr>`);
+		var img = create('img', { style: 'width:2em;height:2em;display:block' });
 		imgGen(row[0], img);
-		table.append(tr);
+		tableBody.lastElementChild.previousElementSibling.cells[1].append(img);
 		return img;
 	}
 
-	function procMethodChange(e) {
-		kernel.setProp('rcCaseMthd', methodStepSelect.val());
+	function procMethodChange() {
+		kernel.setProp('rcCaseMthd', methodStepSelect.value);
 		update();
 	}
 
-	function procHeaderClick(e) {
-		var sortCol = $(e.target).data('sort-column');
-		if (sortCol) {
-			var prevSortCol = kernel.getProp('rcCaseSortCol');
-			kernel.setProp('rcCaseSortCol', sortCol);
-			if (prevSortCol == sortCol) {
-				kernel.setProp('rcCaseSortDir', kernel.getProp('rcCaseSortDir') == 'desc' ? 'asc' : 'desc');
-			}
-			update();
+	function sortBy(column) {
+		if (kernel.getProp('rcCaseSortCol') == column) {
+			kernel.setProp('rcCaseSortDir', kernel.getProp('rcCaseSortDir') == 'desc' ? 'asc' : 'desc');
 		}
+		kernel.setProp('rcCaseSortCol', column);
+		update();
 	}
 
 	function execFunc(fdiv, signal) {
@@ -672,8 +648,8 @@ export var caseStat = execMain(function() {
 		if (/^scr/.exec(signal)) {
 			return;
 		}
-		fdiv.empty().append(div.append(table));
-		methodStepSelect.val(kernel.getProp('rcCaseMthd', 'cf4op_PLL'));
+		fdiv.replaceChildren(div);
+		methodStepSelect.value = kernel.getProp('rcCaseMthd', 'cf4op_PLL');
 		update();
 	}
 
@@ -696,14 +672,14 @@ export var caseStat = execMain(function() {
 		return [cur, sdata[1] - sdata[0], sdata[2] - sdata[1], sdata[3]];
 	}
 
-	$(function() {
+	whenLoaded(function() {
 		if (typeof late.tools != "undefined") {
 			late.tools.regTool('casestat', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[1], execFunc);
 		}
 		stats.regUtil('casestat', update);
 		Object.keys(steps).forEach((methodStep) => {
 			var cfg = steps[methodStep];
-			methodStepSelect.append(`<option value="${methodStep}">${cfg.step}</option>`);
+			methodStepSelect.append(create('option', { value: methodStep, textContent: cfg.step }));
 			stats.regExtraInfo(`recons_${methodStep}`, calcCaseExtra.bind(null, cfg));
 		});
 	});
@@ -716,10 +692,11 @@ export var caseStat = execMain(function() {
 });
 
 export var scatter = execMain(function() {
-	var canvas = $('<canvas>'), ctx;
-	var scatterDiv = $('<div style="text-align:center">');
-	var methodSelect = $('<select>');
-	var slowSpan = $('<span style="font-size:0.8em;">');
+	var canvas = create('canvas');
+	var ctx = canvas.getContext('2d');
+	var scatterDiv = create('div', { style: 'text-align:center' }, canvas);
+	var methodSelect = create('select', { onchange: updateScatter });
+	var slowSpan = create('span', { style: 'font-size:0.8em;' });
 
 	var isEnable = false;
 
@@ -727,15 +704,9 @@ export var scatter = execMain(function() {
 		offy = 0;
 	var width, height;
 
-	var offtx = 0;
-	var amptx = 1;
-	var offty = 0;
-	var ampty = 1;
-
 	function renderEmpty() {
-		slowSpan.html(TOOLS_RECONS_NODATA);
-		methodSelect.rechg(procClick);
-		scatterDiv.hide();
+		slowSpan.innerHTML = TOOLS_RECONS_NODATA;
+		setShown(scatterDiv, false);
 	}
 
 	function renderRecons(times, method) {
@@ -746,14 +717,13 @@ export var scatter = execMain(function() {
 		if (!rec) {
 			return renderEmpty();
 		}
-		scatterDiv.show();
-		ctx = canvas[0].getContext('2d');
+		setShown(scatterDiv, true);
 		var imgSize = kernel.getProp('imgSize') / 10;
 		width = 50;
-		canvas.width(8 * imgSize * 1.2 + 'em');
-		canvas.height(4 * imgSize * 1.2 + 'em');
-		canvas.attr('width', 8 * width + 1);
-		canvas.attr('height', 4 * width + 5);
+		canvas.style.width = 8 * imgSize * 1.2 + 'em';
+		canvas.style.height = 4 * imgSize * 1.2 + 'em';
+		canvas.width = 8 * width + 1;
+		canvas.height = 4 * width + 5;
 		height = 4 * width;
 		width = 8 * width;
 
@@ -805,35 +775,30 @@ export var scatter = execMain(function() {
 			ctx.closePath();
 		}
 		var spanT = '<span style="color:$">$</span>';
-		slowSpan.html(' ' + 
+		slowSpan.innerHTML = ' ' + 
 			spanT.replace('$', '#f00').replace('$', kernel.pretty(slow0 * finalTime)) + ' ' + 
 			spanT.replace('$', '#00f').replace('$', kernel.pretty(slow1 * finalTime)) + ' ' + 
-			spanT.replace('$', '#888').replace('$', kernel.pretty((1 - slow0 - slow1) * finalTime))
-		);
+			spanT.replace('$', '#888').replace('$', kernel.pretty((1 - slow0 - slow1) * finalTime));
 	}
 
 	function updateScatter() {
-		if (!isEnable || !canvas[0].getContext) {
+		if (!isEnable) {
 			return;
 		}
 		var nsolv = stats.getTimesStatsTable().timesLen;
-		renderRecons(stats.timesAt(nsolv - 1), methodSelect.val() || 'cf4op');
+		renderRecons(stats.timesAt(nsolv - 1), methodSelect.value || 'cf4op');
 	}
 
 	function reqRecons(signal, value) {
-		if (!isEnable || !canvas[0].getContext) {
+		if (!isEnable) {
 			return;
 		}
-		renderRecons(value[0], methodSelect.val() || 'cf4op');
+		renderRecons(value[0], methodSelect.value || 'cf4op');
 	}
 
 	function plot(x, y, color) {
 		ctx.strokeStyle = color;
 		ctx.beginPath();
-		for (var i = 0; i < x.length; i++) {
-			x[i] = (x[i] - offtx) / amptx;
-			y[i] = (y[i] - offty) / ampty;
-		}
 		ctx.moveTo(x[0] * (width - offx) + offx, (1 - y[0]) * (height - offy) + offy);
 		for (var i = 1; i < x.length; i++) {
 			ctx.lineTo(x[i] * (width - offx) + offx, (1 - y[i]) * (height - offy) + offy);
@@ -853,44 +818,6 @@ export var scatter = execMain(function() {
 		ctx.closePath();
 	}
 
-	var curAdj = 'x';
-
-	function procClick(e) {
-		if (e.type == 'change') {
-			return updateScatter();
-		}
-		var target = $(e.target);
-		if (!target.hasClass('click')) {
-			return;
-		}
-		var key = target.attr('data');
-		if (key == 'x') {
-			curAdj = 'y';
-			target.attr('data', 'y');
-			target.html('\ue80d');
-			return;
-		} else if (key == 'y') {
-			curAdj = 'x';
-			target.attr('data', 'x');
-			target.html('\ue80e');
-			return;
-		}
-		var off = {'p': 1, 'm': -1}[key] || 0;
-		var amp = {'l': Math.sqrt(0.5), 's': Math.sqrt(2)}[key] || 1;
-		if (curAdj == 'x') {
-			offtx += off * amptx * 0.25 + amptx * (1 - amp) / 2;
-			amptx *= amp;
-			amptx = Math.min(Math.max(amptx, 0.1), 1.0);
-			offtx = Math.min(Math.max(offtx, 0), 1 - amptx);
-		} else {
-			offty += off * ampty * 0.25 + ampty * (1 - amp) / 2;
-			ampty *= amp;
-			ampty = Math.min(Math.max(ampty, 0.1), 1.0);
-			offty = Math.min(Math.max(offty, 0), 1 - ampty);
-		}
-		updateScatter();
-	}
-
 	function execFunc(fdiv, signal) {
 		if (!(isEnable = (fdiv != undefined))) {
 			return;
@@ -898,32 +825,17 @@ export var scatter = execMain(function() {
 		if (/^scr/.exec(signal)) {
 			return;
 		}
-		var span = '<span class="click" data="%" style="font-family: iconfont, Arial;display:inline-block;width:2em;">$</span>';
-		fdiv.empty().append(methodSelect, slowSpan, scatterDiv.empty().append(canvas
-/*		, '<br>', [
-			span.replace('$', '\ue80e').replace('%', 'x'),
-			span.replace('$', '&lt;').replace('%', 'p'),
-			span.replace('$', '&gt;').replace('%', 'm'),
-			span.replace('$', '\ue80f').replace('%', 'l'),
-			span.replace('$', '\ue810').replace('%', 's')
-		].join('')
-*/		).reclk(procClick));
-		methodSelect.rechg(procClick);
+		fdiv.replaceChildren(methodSelect, slowSpan, scatterDiv);
 		updateScatter();
 	}
 
-	$(function() {
+	whenLoaded(function() {
 		if (typeof late.tools != "undefined") {
-			if (canvas[0].getContext) {
-				late.tools.regTool('scatter', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[2], execFunc);
-			}
+			late.tools.regTool('scatter', TOOLS_RECONS + '>' + TOOLS_RECONS_SUB.split('|')[2], execFunc);
 		}
 		stats.regUtil('scatter', updateScatter);
 		kernel.regListener('scatter', 'reqrec', reqRecons);
-		var methods = [['cf4op', 'cfop'], ['roux', 'roux'], ['cf3zb', 'cfzb']];
-		for (var i = 0; i < methods.length; i++) {
-			methodSelect.append('<option value="' + methods[i][0] + '">' + methods[i][1] + '</option>');
-		}
+		methodSelect.append(...METHODS.map(([value, label]) => create('option', { value, textContent: label })));
 	});
 
 	return {

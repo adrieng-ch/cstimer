@@ -26,7 +26,7 @@ export function helpers() {
     });
     for (const kind of ["prompt", "confirm", "alert"]) window[kind] = ask(kind);
     Object.defineProperty(navigator, "clipboard", {
-        value: { writeText: async (text) => void asked.push("copied " + text) },
+        value: { writeText: async (text) => void asked.push("copied " + text.replace(location.host, "here")) },
     });
     // What is saved, whether a script or the user clicks the link
     const files = {};
@@ -50,14 +50,14 @@ export function helpers() {
 }
 
 // What the list, the dialog and the tool show, with places and colors
-function look() {
+function look(roots) {
     const seen = [];
     const add = (what, element, rect) => {
         const { color, backgroundColor, fontWeight, fontSize, opacity } = getComputedStyle(element);
         const place = [rect.x, rect.y, rect.width, rect.height].map(Math.round);
         seen.push([what, element.closest(".click") ? "click" : "", color, backgroundColor, fontWeight, parseFloat(fontSize).toFixed(1), opacity, ...place].join(" "));
     };
-    for (const root of document.querySelectorAll("#stats, .dialog, #toolsDiv")) {
+    for (const root of document.querySelectorAll(typeof roots == "string" ? roots : "#stats, .dialog, #toolsDiv")) {
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
         for (let node; (node = walker.nextNode()); ) {
             const element = node.parentElement;
@@ -120,7 +120,7 @@ function look() {
 /** Steps: "click X", "press X": keys; "answer X": to the next question; "time X": types a time;
  * "option X=Y": in the settings; "choose X=Y": in a select or a field; "scroll", "reload", "wait".
  * "load " in front: the page loads again after it. */
-export async function play(page, steps, extra = () => []) {
+export async function play(page, steps, extra = () => [], roots) {
     const seen = [];
     // A click may load the page again, which ends what runs in it
     const run = async (task, arg) => {
@@ -131,16 +131,12 @@ export async function play(page, steps, extra = () => []) {
                 throw error;
             }
             await page.waitForTimeout(1200);
-            return task == look ? page.evaluate(look) : "a new page";
+            return task == look ? page.evaluate(look, arg) : "a new page";
         }
     };
-    const settle = async (pause) => {
-        await run(() => ($.fx.off = true)); // fades take no time
-        await page.waitForTimeout(pause);
-    };
     const readHints = async () => seen.push("## hints", ...[...(await run(() => [...hints]))].sort());
-    await settle(100);
-    seen.push("## start", await run(look), ...extra());
+    await page.waitForTimeout(100);
+    seen.push("## start", await run(look, roots), ...extra());
     for (const step of steps) {
         const loads = step.startsWith("load ");
         const [name, ...args] = step.replace(/^load /, "").split(" ");
@@ -151,22 +147,22 @@ export async function play(page, steps, extra = () => []) {
             continue;
         } else if (name == "click") {
             seen.push(`found ${await run((s) => {
-                const found = $(s);
+                const found = jq(s);
                 found[0]?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
                 return found.length;
             }, arg)}`);
         } else if (name == "choose") {
             await run(([s, value]) => {
-                const field = $(s)[0];
+                const field = jq(s)[0];
                 // ~ an option by its text
                 field.value = value[0] == "~" ? [...field.options].find((option) => option.text == value.slice(1)).value : value;
                 for (const type of ["input", "change"]) field.dispatchEvent(new Event(type, { bubbles: true }));
             }, [target, value]);
         } else if (name == "option") {
-            await run(() => $("#leftbar .c1")[0].click());
+            await run(() => jq("#leftbar .c1")[0].click());
             await page.waitForTimeout(150);
             seen.push(`found ${await run(([name, value]) => {
-                const field = $(`.opttable [name=${name}]`)[0];
+                const field = jq(`.opttable [name=${name}]`)[0];
                 if (field?.type == "checkbox") {
                     if (field.checked != (value == "true")) field.click();
                 } else if (field) {
@@ -175,7 +171,18 @@ export async function play(page, steps, extra = () => []) {
                 }
                 return !!field;
             }, [target, value])}`);
-            await run(() => $(".dialog .buttonOK")[0].click());
+            await run(() => jq(".dialog .buttonOK")[0].click());
+        } else if (name == "mouse" || name == "touch") {
+            // "mouse down .a 10,20": at that place in the first element that matches
+            const [what, selector, place = "5,5"] = args;
+            await run(([kind, what, selector, place]) => {
+                const element = jq(selector.replaceAll("_", " "))[0];
+                const box = element.getBoundingClientRect();
+                const [clientX, clientY] = place.split(",").map((offset, i) => +offset + [box.x, box.y][i]);
+                const at = { bubbles: true, cancelable: true, clientX, clientY };
+                const touches = kind == "touch" && [new Touch({ ...at, identifier: 1, target: element, pageX: clientX, pageY: clientY })];
+                element.dispatchEvent(touches ? new TouchEvent("touch" + what, { ...at, touches: what == "end" ? [] : touches, changedTouches: touches }) : new MouseEvent("mouse" + what, { ...at, button: 0, buttons: 1 }));
+            }, [name, what, selector, place]);
         } else if (name == "press") {
             await page.keyboard.press(arg);
         } else if (name == "clock") {
@@ -186,9 +193,9 @@ export async function play(page, steps, extra = () => []) {
             await page.locator("#inputTimer").fill(arg);
             await page.locator("#inputTimer").press("Enter");
         } else if (name == "scroll") {
-            await run((to) => $(".myscroll").scrollTop(to), arg == "end" ? 1e6 : +arg);
+            await run((to) => jq(".myscroll").scrollTop(to), arg == "end" ? 1e6 : +arg);
         } else if (name == "file") {
-            const [input] = await Promise.all([page.waitForEvent("filechooser"), run((s) => $(s)[0].dispatchEvent(new MouseEvent("click", { bubbles: true })), args[0] == "own" ? ".dialog .click:contains(Import from file)" : ".dialog .click:contains(other timers)")]);
+            const [input] = await Promise.all([page.waitForEvent("filechooser"), run((s) => jq(s)[0].dispatchEvent(new MouseEvent("click", { bubbles: true })), args[0] == "own" ? ".dialog .click:contains(Import from file)" : ".dialog .click:contains(other timers)")]);
             await input.setFiles({ name: "solves.csv", mimeType: "text/csv", buffer: Buffer.from(arg.replace(/^own /, "").replaceAll("\\n", "\n")) });
         } else if (name == "reload") {
             await readHints();
@@ -197,8 +204,8 @@ export async function play(page, steps, extra = () => []) {
         } else if (name != "wait") {
             throw new Error("Unknown step " + step);
         }
-        await settle(loads ? 1800 : name == "wait" ? +arg : 250);
-        seen.push("## " + step.slice(0, 200), await run(look), ...extra());
+        await page.waitForTimeout(loads ? 1800 : name == "wait" ? +arg : 250);
+        seen.push("## " + step.slice(0, 200), await run(look, roots), ...extra());
     }
     await readHints();
     return seen;

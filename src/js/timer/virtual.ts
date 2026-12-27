@@ -9,6 +9,8 @@ import { pushSignal, regListener } from "../ui/signals";
 import { lcd } from "./lcd.svelte";
 import { checkUseIns, inspectionPenalty, state, Status } from "./state";
 import { setStatus, updateMulPhase } from "./status";
+import { contentWidth, create, setShown, whenLoaded } from "../lib/page";
+import { getNow } from "../lib/utillib.js";
 
 let puzzleObj: any;
 let vrcType = "";
@@ -24,7 +26,7 @@ let curScrSize: number;
 let curPuzzle: string;
 const types = ["", "", "222", "333", "444", "555", "666", "777", "888", "999", "101010", "111111"];
 let isReseted = false;
-const div = $("<div />").hide();
+const div = create("div", { style: "display: none" });
 let isEnable = false;
 
 /** mstep: 0 a move starts, 1 it goes on, 2 it ends */
@@ -32,7 +34,7 @@ function moveListener(move: any, mstep: number, ts?: number) {
     if (mstep == 1) {
         return;
     }
-    const now: number = ts || $.now();
+    const now: number = ts || getNow();
     if (state.status == Status.inspecting || state.status == Status.ready) {
         if (puzzleObj.isRotation(move) && !/^(333ni|444bld|555bld)$/.exec(curScrType)) {
             if (mstep == 0) {
@@ -104,8 +106,8 @@ function reset(temp = false) {
     puzzleFactory.init(options, moveListener, div, (ret: any, isInit: boolean) => {
         puzzleObj = ret;
         if (isInit && !puzzleObj) {
-            div.css("height", "");
-            div.html("--:--");
+            div.style.height = "";
+            div.textContent = "--:--";
         }
         if (!temp || isInit) {
             lcd.setStaticAppend("");
@@ -150,7 +152,7 @@ function endSolve() {
 }
 
 function sendSolve(times: number[]) {
-    const moves = $.map(rawMoves.reverse(), cubeutil.moveSeq2str).filter($.trim).join(" ");
+    const moves = rawMoves.reverse().map(cubeutil.moveSeq2str).filter((part) => part.trim()).join(" ");
     pushSignal("time", ["", 0, times, 0, [moves, curPuzzle, moveCnt]]);
 }
 
@@ -166,7 +168,7 @@ function onkeydown(keyCode: number, e: any) {
     if (puzzleObj == undefined) {
         return;
     }
-    const now: number = $.now();
+    const now: number = getNow();
     if (state.status == Status.idle) {
         if (keyCode == 32) {
             if (relayScrs) {
@@ -203,7 +205,7 @@ function onkeydown(keyCode: number, e: any) {
 function onScramble(_signal: string, value: any[]) {
     let aborted = false;
     if (isSolving() && (value[0] != curScrType || value[1] != curScramble)) {
-        abortSolve($.now());
+        abortSolve(getNow());
         aborted = true;
     }
     curScrType = value[0];
@@ -237,21 +239,21 @@ function onScramble(_signal: string, value: any[]) {
 
 function setEnable(enable: boolean) {
     isEnable = enable;
-    div.toggle(enable);
+    setShown(div, enable);
     if (!enable) {
         isReseted = false;
     }
 }
 
 function setSize(value: number) {
-    div.css("height", value * $("#logo").width() / 9 + "px");
+    div.style.height = (value * contentWidth(document.getElementById("logo")!)) / 9 + "px";
     puzzleObj?.resize();
 }
 
-$(() => {
+whenLoaded(() => {
     regListener("timer", "scramble", onScramble);
     regListener("timer", "scrambleX", onScramble);
-    div.appendTo("#container");
+    document.getElementById("container")!.append(div);
 });
 
 timer.virtual = {

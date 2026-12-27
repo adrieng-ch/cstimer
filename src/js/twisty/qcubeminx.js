@@ -2,12 +2,14 @@ import { mathlib } from "../lib/mathlib.js";
 import { kernel } from "../kernel.js";
 import { tools } from "../tools/tools.js";
 import { twistyjs } from "./twisty.js";
+import { ctxDrawPolygon, ctxRotate } from "../lib/drawing.js";
+import { noop } from "../lib/utillib.js";
 
 (function() {
 	twistyjs.qcube.registerTwisty("mgm", initQMinx);
 
-	var drawPolygon = $.ctxDrawPolygon;
-	var Rotate = $.ctxRotate;
+	var drawPolygon = ctxDrawPolygon;
+	var Rotate = ctxRotate;
 
 	var colors = [];
 
@@ -40,7 +42,7 @@ import { twistyjs } from "./twisty.js";
 			return;
 		}
 		var state = twisty.state;
-		var ctx = twisty.twistyScene.getCanvas()[0].getContext('2d');
+		var ctx = twisty.twistyScene.getCanvas().getContext('2d');
 		colors = kernel.getProp('colmgm').match(/#[0-9a-fA-F]{3}/g);
 		var width = twisty.twistyScene.fixSize(off1X * 2, off1Y * 2);
 		drawFace(state, 22, [width, off1X + 0 * efrac2, off1Y + 0 * efrac2], PI * 0.6, ctx);
@@ -214,7 +216,7 @@ import { twistyjs } from "./twisty.js";
 			return false;
 		}
 
-		this.toggleColorVisible = $.noop;
+		this.toggleColorVisible = noop;
 	}
 })();
 

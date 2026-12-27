@@ -97,7 +97,14 @@ async function play(page, steps) {
     // hints for a smart cube replace the scramble, so remember it
     let current;
     const scramble = () => page.evaluate(() => document.querySelector("#scrambleTxt").innerText);
-    await page.evaluate(() => ($.fx.off = true)); // fades take no time, as the clock stands still
+    // Fades take no time, as the clock stands still
+    await page.evaluate(() => {
+        const { animate } = Element.prototype;
+        Element.prototype.animate = function (frames) {
+            return animate.call(this, frames, 0);
+        };
+        if (window.$) $.fx.off = true;
+    });
     for (const step of steps) {
         const [name, ...args] = step.split(" ");
         const arg = args.join(" ");
@@ -117,11 +124,11 @@ async function play(page, steps) {
             await page.locator("#inputTimer").fill(arg.replaceAll("\\n", "\n"));
             await page.keyboard.press("Enter");
         } else if (name == "click") {
-            const found = await page.evaluate((s) => ($(s)[0]?.click(), $(s).length), arg);
+            const found = await page.evaluate((s) => (jq(s)[0]?.click(), jq(s).length), arg);
             seen.push(`found ${found}`);
             pause = 300;
         } else if (name == "next") {
-            await page.evaluate(() => $("#scrambleDiv .click").filter((_, e) => e.textContent == "next")[0].click());
+            await page.evaluate(() => jq("#scrambleDiv .click").filter((_, e) => e.textContent == "next")[0].click());
             pause = 700;
             current = undefined;
         } else if (name == "stackmat") {

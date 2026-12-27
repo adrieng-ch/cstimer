@@ -1,4 +1,4 @@
-import { DEBUG } from "../lib/utillib.js";
+import { DEBUG, getNow } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { scrMgr } from "./scramble.js";
 import { scramble_333 } from "./scramble_333_edit.js";
@@ -1309,7 +1309,7 @@ export var scramble_444 = (function (Cnk, circle) {
         var bfsMoves = [
             1, 0, 2, 3, 5, 4, 6, 8, 7, 9, 10, 12, 11, 13, 14, 15, 16,
         ];
-        var start = $.now();
+        var start = getNow();
         while (done != 31006080) {
             var inv = depth > 9;
             var depm3 = depth % 3;
@@ -1389,7 +1389,7 @@ export var scramble_444 = (function (Cnk, circle) {
                     "[scramble 444] edge3 pruning ",
                     depth,
                     done,
-                    $.now() - start,
+                    getNow() - start,
                 );
         }
     }
@@ -2057,7 +2057,7 @@ export var scramble_444 = (function (Cnk, circle) {
             ud,
             udprun;
         obj.solution = "";
-        var tt = $.now();
+        var tt = getNow();
         ud = $getsym(new Center1().fromCube(getCenter(obj.c), 0));
         fb = $getsym(new Center1().fromCube(getCenter(obj.c), 1));
         rl = $getsym(new Center1().fromCube(getCenter(obj.c), 2));
@@ -2084,8 +2084,8 @@ export var scramble_444 = (function (Cnk, circle) {
             }
         }
         p1SolsArr = obj.p1sols.array.slice();
-        var tt1 = $.now() - tt;
-        DEBUG && console.log("[scramble 444] Phase 1 Done in", $.now() - tt);
+        var tt1 = getNow() - tt;
+        DEBUG && console.log("[scramble 444] Phase 1 Done in", getNow() - tt);
         p1SolsArr.sort(function (a, b) {
             return a.value - b.value;
         });
@@ -2125,8 +2125,8 @@ export var scramble_444 = (function (Cnk, circle) {
         obj.arr2.sort(function (a, b) {
             return a.value - b.value;
         });
-        DEBUG && console.log("[scramble 444] Phase 2 Done in", $.now() - tt);
-        var tt2 = $.now() - tt - tt1;
+        DEBUG && console.log("[scramble 444] Phase 2 Done in", getNow() - tt);
+        var tt2 = getNow() - tt - tt1;
         index = 0;
         MAX_LENGTH3 = 13;
         do {
@@ -2175,8 +2175,8 @@ export var scramble_444 = (function (Cnk, circle) {
             }
             ++MAX_LENGTH3;
         } while (length123 == MAX_SEARCH_DEPTH);
-        DEBUG && console.log("[scramble 444] Phase 3 Done in", $.now() - tt);
-        var tt3 = $.now() - tt - tt1 - tt2;
+        DEBUG && console.log("[scramble 444] Phase 3 Done in", getNow() - tt);
+        var tt3 = getNow() - tt - tt1 - tt2;
 
         solcube = new FullCube_4(obj.arr2[index]);
         obj.length1 = solcube.length1;
@@ -2207,7 +2207,7 @@ export var scramble_444 = (function (Cnk, circle) {
             }
         }
         obj.solution = getMoveString(solcube);
-        DEBUG && console.log("[scramble 444] 3x3x3 Done in", $.now() - tt);
+        DEBUG && console.log("[scramble 444] 3x3x3 Done in", getNow() - tt);
         DEBUG &&
             console.log("[scramble 444] Phase depths: ", [
                 obj.length1,
@@ -2615,7 +2615,7 @@ export var scramble_444 = (function (Cnk, circle) {
 
     function init() {
         init = nullMethod;
-        var tt = $.now();
+        var tt = getNow();
         DEBUG && console.log("[scramble 444] start initialization");
         $clinit_Moves();
         $clinit_Center1();
@@ -2624,29 +2624,29 @@ export var scramble_444 = (function (Cnk, circle) {
         $clinit_Edge3();
         $clinit_CornerCube();
         $clinit_FullCube_0();
-        DEBUG && console.log("[scramble 444] alloc tables", $.now() - tt);
+        DEBUG && console.log("[scramble 444] alloc tables", getNow() - tt);
         initSymMeta();
-        DEBUG && console.log("[scramble 444] initSymMeta", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initSymMeta", getNow() - tt);
         Center1Raw2Sym = createArray(735471);
         initCenter1Sym2Raw();
-        DEBUG && console.log("[scramble 444] initCenter1Sym2Raw", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initCenter1Sym2Raw", getNow() - tt);
         initCenter1MoveTable();
         DEBUG &&
-            console.log("[scramble 444] initCenter1MoveTable", $.now() - tt);
+            console.log("[scramble 444] initCenter1MoveTable", getNow() - tt);
         Center1Raw2Sym = null;
         initCenter1Prun();
-        DEBUG && console.log("[scramble 444] initCenter1Prun", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initCenter1Prun", getNow() - tt);
 
         initCenter2();
-        DEBUG && console.log("[scramble 444] initCenter2", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initCenter2", getNow() - tt);
         initCenter3();
-        DEBUG && console.log("[scramble 444] initCenter3", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initCenter3", getNow() - tt);
         initEdge3MvRot();
-        DEBUG && console.log("[scramble 444] initEdge3MvRot", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initEdge3MvRot", getNow() - tt);
         initEdge3Sym2Raw();
-        DEBUG && console.log("[scramble 444] initEdge3Sym2Raw", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initEdge3Sym2Raw", getNow() - tt);
         initEdge3Prun();
-        DEBUG && console.log("[scramble 444] initEdge3Prun", $.now() - tt);
+        DEBUG && console.log("[scramble 444] initEdge3Prun", getNow() - tt);
         searcher = new Search_4();
     }
 
@@ -2750,7 +2750,7 @@ export var scramble_444 = (function (Cnk, circle) {
             if (chk != 0) {
                 console.log("[scramble 444] State Check Error!", chk, facelet);
             }
-            var tt = $.now();
+            var tt = getNow();
             var data = $doSearch(searcher);
             for (var j = 0; j < data.length; j++) {
                 avgs[j] = (avgs[j] || 0) + data[j];

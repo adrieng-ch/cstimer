@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { late } from "../src/js/lib/late.js";
 
 // What the page gives these modules, and csTimer's server as far as it is needed
-const local: Record<string, any> = { properties: { sessionN: 2 } };
+const properties = { sessionN: 2 };
+globalThis.localStorage = { properties: JSON.stringify(properties) } as any;
 const stored: Record<string, string> = {};
 let sent: string[] = [];
 globalThis.fetch = (async (_url: string, { body }: { body: URLSearchParams }) => {
@@ -24,19 +25,11 @@ let sessions: Record<string, any[]>;
 late.storage = { exportAll: async () => structuredClone(sessions) };
 
 const { fetchBackup, upload } = await import("../src/js/online/server");
-// after these, as one of them makes a $ for the worker
-Object.assign(globalThis, {
-    EXPORT_NODATA: "no data",
-    $: {
-        getStorage: (key: string) => local[key],
-        strHash: (text: string) => String(Bun.hash(text)),
-        sha256: (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex"),
-    },
-});
+(globalThis as any).EXPORT_NODATA = "no data";
 
 test("a backup comes back as it was, and only new slices are sent", async () => {
     sessions = { session1: solves(2500), session2: [] };
-    const backup = { ...sessions, properties: local.properties };
+    const backup = { ...sessions, properties };
     expect(await upload("me")).toBe(true);
     expect(sent.length).toBe(4);
 

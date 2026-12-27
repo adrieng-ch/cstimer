@@ -1,7 +1,9 @@
-import { DEBUG, ISCSTIMER } from "./utillib.js";
+import { create } from "./page";
+import { DEBUG, ISCSTIMER, noop } from "./utillib.js";
 import { mathlib } from "./mathlib.js";
 import { grouplib } from "./grouplib.js";
 import { late } from "./late.js";
+import { ctxDrawPolygon } from "./drawing.js";
 
 export var pat3x3 = (function () {
     var bitCount = mathlib.bitCount;
@@ -219,23 +221,23 @@ export var pat3x3 = (function () {
             [-0.7, 0.7, 0.7, -0.7],
         ];
         var offw = 3.3;
-        var canvas = $("<canvas>");
-        if (!canvas[0].getContext) {
+        var canvas = create("canvas");
+        if (!canvas.getContext) {
             return;
         }
-        var ctx = canvas[0].getContext("2d");
-        var selectPre = $('<select style="font-size:0.75em;">');
+        var ctx = canvas.getContext("2d");
+        var selectPre = create("select", { style: "font-size: 0.75em", onchange: selectChange });
         var solvedState = mathlib.SOLVED_FACELET;
         var selColor = options.selColor;
         var colors = options.colors;
         var palette = options.palette;
         var stateRE = options.stateRE;
-        var onChange = options.onChange || $.noop;
+        var onChange = options.onChange || noop;
 
         function procClick(e) {
-            var rect = canvas[0].getBoundingClientRect();
-            var cordX = ((e.offsetX / width) * canvas[0].width) / rect.width;
-            var cordY = ((e.offsetY / width) * canvas[0].height) / rect.height;
+            var rect = canvas.getBoundingClientRect();
+            var cordX = ((e.offsetX / width) * canvas.width) / rect.width;
+            var cordY = ((e.offsetY / width) * canvas.height) / rect.height;
 
             for (var face = 0; face < 6; face++) {
                 var i = Math.floor(cordX - offxs[face] * offw);
@@ -253,7 +255,7 @@ export var pat3x3 = (function () {
             var j = cordY - offys[6];
             if (i >= 0 && i < 5 && j >= 0 && j < 2) {
                 selColor = palette[~~i * 2 + ~~j];
-                $.ctxDrawPolygon(ctx, colors[selColor], selXYs, [
+                ctxDrawPolygon(ctx, colors[selColor], selXYs, [
                     width,
                     1.5,
                     1.5,
@@ -262,7 +264,7 @@ export var pat3x3 = (function () {
         }
 
         function drawFacelet(face, i, j) {
-            $.ctxDrawPolygon(
+            ctxDrawPolygon(
                 ctx,
                 colors[solvedState[face * 9 + j * 3 + i]],
                 [
@@ -275,10 +277,10 @@ export var pat3x3 = (function () {
 
         function drawCube() {
             var imgSize = late.kernel.getProp("imgSize") / 48;
-            canvas.width(39 * imgSize + "em");
-            canvas.height(29 * imgSize + "em");
-            canvas.attr("width", ((39 * 3) / 9) * width + 1);
-            canvas.attr("height", ((29 * 3) / 9) * width + 1);
+            canvas.style.width = 39 * imgSize + "em";
+            canvas.style.height = 29 * imgSize + "em";
+            canvas.width = ((39 * 3) / 9) * width + 1;
+            canvas.height = ((29 * 3) / 9) * width + 1;
             for (var face = 0; face < 6; face++) {
                 for (var i = 0; i < 3; i++) {
                     for (var j = 0; j < 3; j++) {
@@ -288,7 +290,7 @@ export var pat3x3 = (function () {
             }
             for (var i = 0; i < 5; i++) {
                 for (var j = 0; j < 2; j++) {
-                    $.ctxDrawPolygon(
+                    ctxDrawPolygon(
                         ctx,
                         colors[palette.charAt(i * 2 + j)],
                         [
@@ -299,12 +301,12 @@ export var pat3x3 = (function () {
                     );
                 }
             }
-            $.ctxDrawPolygon(ctx, colors[selColor], selXYs, [width, 1.5, 1.5]);
+            ctxDrawPolygon(ctx, colors[selColor], selXYs, [width, 1.5, 1.5]);
         }
 
         function selectChange() {
-            var state = selectPre.val();
-            selectPre.val("");
+            var state = selectPre.value;
+            selectPre.value = "";
             late.kernel.blur();
             if (state == "") {
                 return;
@@ -334,21 +336,14 @@ export var pat3x3 = (function () {
             onChange(solvedState);
         }
 
-        selectPre.append($("<option>").val("").html("Edit subset"));
-        for (var subset in options.presets) {
-            selectPre.append(
-                $("<option>").val(options.presets[subset]).html(subset),
-            );
+        for (var [label, value] of [["Edit subset", ""], ...Object.entries(options.presets || {}), ["...", "input"]]) {
+            selectPre.append(create("option", { value, textContent: label }));
         }
-        selectPre.append($("<option>").val("input").html("..."));
+        canvas.onmousedown = procClick;
 
         return {
-            getSelectPre: function () {
-                return selectPre.rechg(selectChange);
-            },
-            getCanvas: function () {
-                return canvas.unbind("mousedown").bind("mousedown", procClick);
-            },
+            select: selectPre,
+            canvas: canvas,
             setState: setState,
             getState: function () {
                 return solvedState;

@@ -28,8 +28,7 @@ export function svelteTool(component: Component<any>, options: Options = {}) {
     }
 
     /** Called without a div to close the tool, else with the signal that caused the call. */
-    function exec(div?: any, signal?: string) {
-        const target: HTMLElement | undefined = div?.[0];
+    function exec(target?: HTMLElement, signal?: string) {
         if (!target) {
             close();
         } else if (target == host && target.firstChild) {
@@ -38,7 +37,7 @@ export function svelteTool(component: Component<any>, options: Options = {}) {
             }
         } else {
             close();
-            div.empty();
+            target.replaceChildren();
             host = target;
             app = mount(component, { target, props });
             flushSync();

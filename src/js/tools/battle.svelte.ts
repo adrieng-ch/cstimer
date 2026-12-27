@@ -10,6 +10,7 @@ import { Connection } from "./battle-connection";
 import Battle from "./Battle.svelte";
 import { svelteTool } from "./svelte-tool.svelte";
 import { tools } from "./tools.js";
+import { whenLoaded } from "../lib/page";
 
 const HEARTBEAT = 15000;
 
@@ -177,7 +178,7 @@ late.battle = {
 };
 
 const tool = svelteTool(Battle);
-globalThis.$(() => {
+whenLoaded(() => {
     tools.regTool("battle", TOOLS_BATTLE, tool.exec);
     regListener("battle", "timestd", (_signal, solve) => isOpen && sendSolve(solve, false));
     regListener("battle", "timepnt", (_signal, solve) => isOpen && sendSolve(solve, true));

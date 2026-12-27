@@ -1,3 +1,4 @@
+import { create } from "../lib/page";
 import { kernel } from "../kernel.js";
 import { timer } from "../timer";
 import { stackmatutil } from "../tools/stackmatutil";
@@ -5,6 +6,7 @@ import { pushSignal } from "../ui/signals";
 import { lcd } from "./lcd.svelte";
 import { checkUseIns, inspectionPenalty, state, Status } from "./state";
 import { setStatus } from "./status";
+import { getNow, noop } from "../lib/utillib.js";
 
 let enabled = false;
 let last: any = {};
@@ -14,7 +16,7 @@ function onSignal(signal: any) {
     if (!enabled) {
         return;
     }
-    const now = $.now();
+    const now = getNow();
     if (!signal.on) {
         state.device = null;
         setStatus(Status.idle);
@@ -74,15 +76,15 @@ timer.stackmat = {
         }
         const [title, message] = STACKMAT_CONNECT.split("|");
         stackmatutil.setCallBack(onSignal);
-        stackmatutil.init(input, false).then($.noop, () => {
-            const connect = () => stackmatutil.init(input, true).then($.noop, console.log);
-            kernel.showDialog([$(`<div>${message}</div>`), connect, 0, 0], "share", title);
+        stackmatutil.init(input, false).then(noop, () => {
+            const connect = () => stackmatutil.init(input, true).then(noop, console.log);
+            kernel.showDialog([create("div", { innerHTML: message }), connect, 0, 0], "share", title);
         });
     },
     onkeydown(keyCode) {
         if (keyCode == 32 && state.status == Status.idle && checkUseIns() && last.on && last.time_milli == 0) {
             setStatus(Status.readyToInspect);
-            state.start = $.now();
+            state.start = getNow();
             lcd.fixDisplay(true, true);
         } else if (keyCode == 27 && state.status <= Status.idle) {
             setStatus(Status.idle);
@@ -99,7 +101,7 @@ timer.stackmat = {
         if (state.status == Status.readyToInspect) {
             setStatus(Status.inspecting);
             lcd.reset();
-            state.start = $.now();
+            state.start = getNow();
             lcd.fixDisplay(false, true);
         }
         kernel.clrKey();

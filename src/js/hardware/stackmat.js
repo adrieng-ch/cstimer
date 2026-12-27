@@ -1,4 +1,4 @@
-import { DEBUG, execMain } from "../lib/utillib.js";
+import { DEBUG, execMain, getNow, noop } from "../lib/utillib.js";
 import { kernel } from "../kernel.js";
 
 export var stackmat = execMain(function () {
@@ -298,7 +298,7 @@ export var stackmat = execMain(function () {
     var last_suc_time = 0;
 
     function pushNewState(head, time_milli, unit) {
-        var suc_time = $.now();
+        var suc_time = getNow();
         if (suc_time - last_suc_time > 200) {
             DEBUG &&
                 console.log(
@@ -413,7 +413,7 @@ export var stackmat = execMain(function () {
         power: 1,
     };
 
-    var callback = $.noop;
+    var callback = noop;
 
     return {
         init: init,

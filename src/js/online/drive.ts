@@ -3,6 +3,7 @@ import { getProp } from "../ui/settings";
 import { accounts, setAccount } from "./accounts.svelte";
 import { askWhich, getBackup, pack, restore, unpack } from "./backup";
 import { HttpError, request } from "./request";
+import { showAlert } from "../lib/page";
 
 const FILES = "https://www.googleapis.com/drive/v3/files";
 const QUERY = "?spaces=appDataFolder&orderBy=modifiedTime desc&q=name%3D%27cstimer.txt%27&fields=files%28id%2Csize%2CmodifiedTime%29";
@@ -36,7 +37,7 @@ export async function restoreFromDrive(onProgress: (what: string) => void) {
     try {
         const { files } = await (await request(FILES + QUERY, { headers: authorization() })).json();
         if (files.length == 0) {
-            $.alert(EXPORT_NODATA);
+            showAlert(EXPORT_NODATA);
             return;
         }
         const which = getProp("expp") ? ~~askWhich(files)! : 1;
@@ -50,7 +51,7 @@ export async function restoreFromDrive(onProgress: (what: string) => void) {
         }
         text = await (await content).text();
     } catch {
-        $.alert(EXPORT_ERROR + "\n" + EXPORT_RELOGIN);
+        showAlert(EXPORT_ERROR + "\n" + EXPORT_RELOGIN);
         setAccount("gglData");
         return;
     }
@@ -58,7 +59,7 @@ export async function restoreFromDrive(onProgress: (what: string) => void) {
     try {
         backup = unpack(text);
     } catch {
-        $.alert(EXPORT_ERROR);
+        showAlert(EXPORT_ERROR);
         return;
     }
     // not waited for, as the button is ready again by then

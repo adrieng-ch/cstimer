@@ -1,6 +1,7 @@
-import { execMain } from "./utillib.js";
+import { TWISTY_RE, execMain } from "./utillib.js";
 import { extLoader } from "./extloader.js";
 import { late } from "./late.js";
+import { col2std } from "./drawing.js";
 
 export var puzzleFactory = execMain(function () {
     var isLoading = 0;
@@ -107,14 +108,14 @@ export var puzzleFactory = execMain(function () {
                 twistyScene = new late.twistyjs.TwistyScene();
             }
             child[2] = new Puzzle(twistyScene, null);
-            parent.empty().append(child[2].getDomElement());
+            parent.replaceChildren(child[2].getDomElement());
             child[2].addMoveListener(moveListener);
         }
         var puzzle = options["puzzle"];
         options["type"] = puzzle;
         if (puzzle.startsWith("cube")) {
             options["type"] = "cube";
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colcube"),
                 [3, 4, 5, 0, 1, 2],
             ); // U L F D L B
@@ -122,7 +123,7 @@ export var puzzleFactory = execMain(function () {
             options["stickerWidth"] = 1.7;
         } else if (puzzle == "skb") {
             options["type"] = "skewb";
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colskb"),
                 [0, 5, 4, 2, 1, 3],
             );
@@ -132,37 +133,37 @@ export var puzzleFactory = execMain(function () {
             puzzle == "klm" ||
             puzzle == "giga"
         ) {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colmgm"),
                 [0, 2, 1, 5, 4, 3, 11, 9, 8, 7, 6, 10],
             );
         } else if (puzzle == "pyr" || puzzle == "mpyr") {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colpyr"),
                 [3, 1, 2, 0],
             );
         } else if (puzzle == "sq1") {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colsq1"),
                 [0, 5, 4, 2, 1, 3],
             );
         } else if (puzzle == "clk") {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colclk"),
                 [1, 2, 0, 3, 4],
             );
         } else if (puzzle == "fto" || puzzle == "dmd") {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colfto"),
                 [0, 3, 1, 2, 6, 7, 5, 4],
             );
         } else if (/^heli(?:2x2|cv)?|crz3a|redi|dino$/.exec(puzzle)) {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colcube"),
                 [3, 4, 5, 0, 1, 2],
             );
         } else if (/^ctico$/.exec(puzzle)) {
-            options["faceColors"] = $.col2std(
+            options["faceColors"] = col2std(
                 late.kernel.getProp("colico"),
                 [
                     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -178,7 +179,7 @@ export var puzzleFactory = execMain(function () {
     }
 
     return {
-        twistyre: new RegExp("^(" + $.TWISTY_RE + ")$"),
+        twistyre: new RegExp("^(" + TWISTY_RE + ")$"),
         init: init,
     };
 });

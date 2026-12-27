@@ -1,8 +1,9 @@
-import { ISCSTIMER, execMain } from "../lib/utillib.js";
+import { ISCSTIMER, execMain, noop } from "../lib/utillib.js";
 import { mathlib } from "../lib/mathlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { tools } from "./tools.js";
 import { late } from "../lib/late.js";
+import { create, whenLoaded } from "../lib/page";
 
 export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPerm, Cnk, getPruning) {
 	var permPrun, flipPrun, ecPrun, fullPrun;
@@ -42,7 +43,7 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 	}
 
 	function init() {
-		init = $.noop;
+		init = noop;
 		for (var i = 0; i < 24; i++) {
 			pmul[i] = [];
 		}
@@ -105,7 +106,7 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 	}
 
 	function xxinit() {
-		xxinit = $.noop;
+		xxinit = noop;
 		xinit();
 		var obj1 = 4;
 		var obj2 = 5;
@@ -123,7 +124,7 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 	}
 
 	function xinit() {
-		xinit = $.noop;
+		xinit = noop;
 		init();
 		for (var i = 0; i < 24; i++) {
 			c1mv[i] = [];
@@ -229,7 +230,7 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 
 	var faceStr = ["D", "U", "L", "R", "F", "B"];
 	var moveIdx = ["FRUBLD", "FLDBRU", "FDRBUL", "FULBDR", "URBDLF", "DRFULB"]
-	var rotIdx = ["&nbsp;&nbsp;", "z2", "z'", "z&nbsp;", "x'", "x&nbsp;"];
+	var rotIdx = ["\u00a0\u00a0", "z2", "z'", "z\u00a0", "x'", "x\u00a0"];
 	var yrotIdx = ["FRUBLD", "RBULFD", "BLUFRD", "LFURBD"];
 
 	var curScramble;
@@ -317,7 +318,7 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 	}
 
 	function fullInit() {
-		fullInit = $.noop;
+		fullInit = noop;
 		init();
 		fullPrun = [];
 		createPrun(fullPrun, 0, 190080, 7, fullmv, 6, 3, 6);
@@ -456,38 +457,34 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 
 	ISCSTIMER && execMain(function() {
 
-		function execCross(scramble, fdiv) {
-			fdiv.empty();
-			curScramble = cubeutil.parseScramble(scramble, "FRUBLD");
-			var solutions = solve_cross(curScramble);
-			for (var face = 0; face < 6; face++) {
-				var span = $('<span class="sol"/>');
-				var clk = $('<span />').html('ec').addClass('click').click(ecClick);
-				span.append(faceStr[face] + "(", clk, "): " + rotIdx[face], tools.getSolutionSpan(solutions[face]), '<br>');
-				fdiv.append(span);
-			}
+		// Each click on the label shows the next kind of solution
+		var kinds = [
+			['ec', (face) => solve_cross(curScramble)[face]],
+			['xx', (face) => solve_xcross(curScramble, face)],
+			['3x', (face) => solve_xxcross(curScramble, face)],
+			['<<', (face) => solve_xxcross(curScramble, face, true)]
+		];
+
+		function showSolution(line, face, kind, solution) {
+			var next = (kind + 1) % kinds.length;
+			line.replaceChildren(
+				faceStr[face] + '(',
+				create('span', {
+					className: 'click',
+					textContent: kinds[kind][0],
+					onclick: () => showSolution(line, face, next, kinds[next][1](face))
+				}),
+				'): ' + rotIdx[face],
+				tools.getSolutionSpan(solution),
+				create('br')
+			);
+			return line;
 		}
 
-		function ecClick() {
-			var span = $(this).parent();
-			var face = "DULRFB".indexOf(span.html()[0]);
-			var sol = solve_xcross(curScramble, face);
-			var clktxt = $(this).html();
-			if (clktxt == 'ec') {
-				sol = solve_xcross(curScramble, face);
-				clktxt = 'xx';
-			} else if (clktxt == 'xx') {
-				sol = solve_xxcross(curScramble, face);
-				clktxt = '3x';
-			} else if (clktxt == '3x') {
-				sol = solve_xxcross(curScramble, face, true);
-				clktxt = '<<';
-			} else {
-				sol = solve_cross(curScramble)[face];
-				clktxt = 'ec';
-			}
-			var clk = $('<span />').html(clktxt).addClass('click').click(ecClick);
-			span.empty().append(faceStr[face] + "(", clk, "): " + rotIdx[face], tools.getSolutionSpan(sol), '<br>');
+		function execCross(scramble, fdiv) {
+			curScramble = cubeutil.parseScramble(scramble, "FRUBLD");
+			fdiv.replaceChildren(...solve_cross(curScramble).map((solution, face) =>
+				showSolution(create('span', { className: 'sol' }), face, 0, solution)));
 		}
 
 		function execFunc(fdiv) {
@@ -498,11 +495,11 @@ export var cross = (function(createMove, edgeMove, createPrun, setNPerm, getNPer
 				var scramble = tools.getCurScramble();
 				execCross(scramble[1], fdiv);
 			} else {
-				fdiv.html(IMAGE_UNAVAILABLE);
+				fdiv.innerHTML = IMAGE_UNAVAILABLE;
 			}
 		}
 
-		$(function() {
+		whenLoaded(function() {
 			tools.regTool('cross', TOOLS_SOLVERS + '>' + TOOLS_CROSS, execFunc);
 		});
 	});

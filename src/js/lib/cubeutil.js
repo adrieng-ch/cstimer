@@ -296,7 +296,7 @@ export var cubeutil = (function () {
     ];
 
     function moveSeq2str(moveSeq) {
-        return $.map(moveSeq, function (val) {
+        return moveSeq.map(function (val) {
             return val[0].trim() + "@" + val[1];
         }).join(" ");
     }
@@ -309,7 +309,7 @@ export var cubeutil = (function () {
         // console.log(rawAlgs);
         var center = [0, 1, 2, 3, 4, 5];
 
-        return $.map(rawMoveSeqs, function (moveSeq) {
+        return rawMoveSeqs.map(function (moveSeq) {
             var ret = [];
 
             function pushSol(axis, pow) {
@@ -355,17 +355,10 @@ export var cubeutil = (function () {
                 }
                 pushSol(axis, pow);
             }
-            return [
-                [
-                    $.map(ret, function (val) {
-                        return (
-                            "URFDLBEMS".charAt(~~(val / 3)) +
-                            " 2'".charAt(val % 3)
-                        );
-                    }).join(""),
-                    ret.length,
-                ],
-            ];
+            var moves = ret.map(function (val) {
+                return "URFDLBEMS".charAt(~~(val / 3)) + " 2'".charAt(val % 3);
+            });
+            return [moves.join(""), ret.length];
         });
     }
 

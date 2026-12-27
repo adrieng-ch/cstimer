@@ -12,6 +12,7 @@ import SessionManager from "./SessionManager.svelte";
 import { session, setSolves, sortByDate, type Solve } from "./solves";
 import { TimeStat } from "./timestat.js";
 import { setLoaded, updateAll } from "./updates";
+import { askConfirm, askText, showAlert } from "../lib/page";
 
 interface Session {
     name: string | number; // HTML
@@ -164,13 +165,13 @@ function remove(index: number) {
 
 function askToRemove(index: number) {
     const isEmpty = sessions[index].stat?.[0] === 0;
-    if (isEmpty || globalThis.$.confirm(STATS_CFM_DELSS.replace("%s", () => describe(index)))) {
+    if (isEmpty || askConfirm(STATS_CFM_DELSS.replace("%s", () => describe(index)))) {
         remove(index);
     }
 }
 
 function askToClear() {
-    if (globalThis.$.confirm(STATS_CFM_RESET)) {
+    if (askConfirm(STATS_CFM_RESET)) {
         setSolves([]);
         save();
         updateAll();
@@ -179,7 +180,7 @@ function askToClear() {
 }
 
 function rename(index: number, question = STATS_SESSION_NAME) {
-    const name: string | null = globalThis.$.prompt(question, sessions[index].name);
+    const name: string | null = askText(question, String(sessions[index].name));
     if (name != null) {
         const element = document.createElement("div");
         element.textContent = name;
@@ -191,13 +192,13 @@ function rename(index: number, question = STATS_SESSION_NAME) {
 /** Moves the last solves to a new session. */
 function split() {
     const { solves } = session;
-    const input = globalThis.$.prompt(STATS_PROMPTSPL.replace("%s", () => describe(current)), ~~(solves.length / 2));
+    const input = askText(STATS_PROMPTSPL.replace("%s", () => describe(current)), String(~~(solves.length / 2)));
     if (input == null) {
         return;
     }
     const moved = ~~input;
     if (moved < 1 || moved > solves.length - 1) {
-        globalThis.$.alert(STATS_ALERTSPL);
+        showAlert(STATS_ALERTSPL);
         return;
     }
     const from = current;
@@ -213,7 +214,7 @@ function split() {
 /** Moves all solves of the current session to another one. */
 async function mergeInto(index: number, dedupe: boolean) {
     const question = STATS_ALERTMG.replace("%f", () => describe(current)).replace("%t", () => describe(index));
-    if (current == index || !globalThis.$.confirm(question)) {
+    if (current == index || !askConfirm(question)) {
         return;
     }
     const from = current;
@@ -230,7 +231,7 @@ function sort() {
     const moved = sorted.filter((solve, i) => solve != session.solves[i]).length;
     if (moved == 0) {
         logohint.push(LGHINT_SORT0);
-    } else if (globalThis.$.confirm(STATS_SSMGR_SORTCFM.replace("%d", String(moved)))) {
+    } else if (askConfirm(STATS_SSMGR_SORTCFM.replace("%d", String(moved)))) {
         setSolves(sorted);
         save();
         onLoaded(current, session.solves);
@@ -251,7 +252,7 @@ function exportSession(index: number) {
 }
 
 function sortByScramble() {
-    if (globalThis.$.confirm(STATS_SSMGR_ODCFM)) {
+    if (askConfirm(STATS_SSMGR_ODCFM)) {
         const place = (index: number): number => scramble.getTypeIdx(typeOf(index));
         [...order]
             .sort((a, b) => place(a) - place(b) || sessions[a].rank - sessions[b].rank)
@@ -349,7 +350,7 @@ export function showManager() {
     }
     flushSync();
     kernel.showDialog(
-        [globalThis.$(managerElement), 0, undefined, 0, [STATS_SSMGR_ORDER, sortByScramble]],
+        [managerElement, 0, undefined, 0, [STATS_SSMGR_ORDER, sortByScramble]],
         "ssmgr",
         STATS_SSMGR_TITLE,
     );

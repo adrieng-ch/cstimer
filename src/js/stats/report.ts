@@ -4,6 +4,7 @@ import { logohint } from "../logohint.js";
 import { download } from "../ui/download";
 import { getProp } from "../ui/settings";
 import { prettyOf, session, type Solve } from "./solves";
+import { copyText } from "../lib/page";
 
 type SolveAt = (index: number) => Solve | undefined;
 
@@ -41,7 +42,7 @@ export function trim(number: number, digits: number) {
 }
 
 export const copy = (value: string, hint: string, failed?: string) =>
-    $.clipboardCopy(value).then(() => logohint.push(hint), failed && (() => logohint.push(failed)));
+    copyText(value).then(() => logohint.push(hint), () => failed && logohint.push(failed));
 
 function describe(index: number, solve: Solve | undefined, isTrimmed: boolean) {
     if (!solve) {
@@ -71,7 +72,7 @@ function show(content: string, title: string, exportSolves: () => void) {
     text.value = content;
     kernel.showDialog(
         [
-            $(text),
+            text,
             clear,
             undefined,
             clear,

@@ -1,5 +1,6 @@
 import { mathlib } from "../lib/mathlib.js";
 import { scrMgr } from "./scramble.js";
+import { noop } from "../lib/utillib.js";
 
 (function () {
     var cmv = [];
@@ -83,7 +84,7 @@ import { scrMgr } from "./scramble.js";
     }
 
     function init() {
-        init = $.noop;
+        init = noop;
         mathlib.createMove(emv, 72, edgeMove, 3);
         mathlib.createMove(cmv, 24, [cornerMove, "p", 4], 3);
         for (var i = 0; i < 3; i++) {

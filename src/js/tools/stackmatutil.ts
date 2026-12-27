@@ -3,10 +3,11 @@ import { kernel } from "../kernel.js";
 import Stackmat, { updateDevices, updateStatus } from "./Stackmat.svelte";
 import { svelteTool } from "./svelte-tool.svelte";
 import { tools } from "./tools.js";
+import { whenLoaded } from "../lib/page";
 
 const tool = svelteTool(Stackmat);
 
-$(() => {
+whenLoaded(() => {
     tools.regTool("stackmatutil", "stackmat", tool.exec);
     kernel.regProp("timer", "stkHead", 0, PROPERTY_STKHEAD, [true]);
     updateDevices();

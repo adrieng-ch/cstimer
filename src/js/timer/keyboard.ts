@@ -1,3 +1,4 @@
+import { contentWidth } from "../lib/page";
 import { kernel } from "../kernel.js";
 import { late } from "../lib/late.js";
 import { getProp } from "../ui/settings";
@@ -5,6 +6,7 @@ import { pushSignal } from "../ui/signals";
 import { lcd, view } from "./lcd.svelte";
 import { checkUseIns, inspectionPenalty, state, Status } from "./state";
 import { setStatus } from "./status";
+import { getNow } from "../lib/utillib.js";
 
 let lastDown = 0;
 let lastStop = 0;
@@ -18,7 +20,7 @@ function clearReady() {
 }
 
 function release(isTrigger: boolean) {
-    const now = $.now();
+    const now = getNow();
     if (isTrigger) {
         switch (state.status) {
             case Status.stopped:
@@ -38,7 +40,7 @@ function release(isTrigger: boolean) {
                 state.start = now;
                 setStatus(getProp("phases"));
                 if (isTraining && late.tools.getCurPuzzle() == "333") {
-                    late.image.llImage.draw(3, late.tools.getCurScramble()[1], $(view.trainingImage));
+                    late.image.llImage.draw(3, late.tools.getCurScramble()[1], view.trainingImage);
                 }
                 break;
             case Status.readyToInspect:
@@ -58,7 +60,7 @@ function press(keyCode: number, isTrigger: boolean) {
     if (!isTrigger && keyCode != 27 && stopKey != "a" && !(stopKey == "l" && isLetter)) {
         return;
     }
-    const now = $.now();
+    const now = getNow();
     if (now - lastDown < 200) {
         return;
     }
@@ -126,8 +128,8 @@ function reset(input: string) {
 
 function resetTraining() {
     if (isTraining) {
-        view.training.height = (getProp("timerSize") * $("#logo").width()) / 12;
-        late.image.llImage.drawImage("GGGGGGGGGGGGGGGGGGGGG", [], $(view.trainingImage));
+        view.training.height = (getProp("timerSize") * contentWidth(document.getElementById("logo")!)) / 12;
+        late.image.llImage.drawImage("GGGGGGGGGGGGGGGGGGGGG", [], view.trainingImage);
     }
 }
 
