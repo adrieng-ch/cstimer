@@ -1,6 +1,6 @@
 import { DEBUG, execMain } from "./lib/utillib.js";
 import { kernel } from "./kernel.js";
-import { timer } from "./timer.js";
+import { timer } from "./timer";
 import { late } from "./lib/late.js";
 
 export var shortcuts = execMain(function(){

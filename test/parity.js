@@ -1,8 +1,10 @@
 // Records what a built site does in Chromium, to compare two builds:
 //   bun test/parity.js <site dir> <out.json>        records
 //   bun test/parity.js <site dir> <reference dir>   records both and shows the differences
+// A third argument is a pattern for the names of the scenarios to run.
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
+import { look, timerJobs } from "./parity-timer.js";
 
 const TOOLS = [
     "image", "stats", "cross", "distribution", "trend", "hugestats", "dlyheat", "dlystat",
@@ -23,12 +25,14 @@ function fixate() {
     };
     const RealDate = Date;
     const now = RealDate.UTC(2026, 0, 15, 12);
+    // the timer scenarios move the clock
+    const time = () => now + (window.__shift || 0);
     window.Date = class extends RealDate {
         constructor(...args) {
-            super(...(args.length ? args : [now]));
+            super(...(args.length ? args : [time()]));
         }
         static now() {
-            return now;
+            return time();
         }
     };
     window.__errors = [];
@@ -125,9 +129,13 @@ const clean = (html) =>
 async function record(browser, dir) {
     const server = await serve(dir);
     const result = {};
-    async function open(name, props, use, stored = solves) {
+    const only = process.argv[4] && new RegExp(process.argv[4]);
+    async function open(name, props, use, { stored = solves, viewport, init } = {}) {
+        if (only && !only.test(name)) {
+            return;
+        }
         const context = await browser.newContext({
-            viewport: { width: 1200, height: 800 },
+            viewport: viewport ?? { width: 1200, height: 800 },
             serviceWorkers: "block",
             timezoneId: "UTC",
         });
@@ -154,6 +162,9 @@ async function record(browser, dir) {
                 [props, stored],
             );
             await context.addInitScript(fixate);
+            if (init) {
+                await context.addInitScript(...init);
+            }
             await page.goto(server.url.href);
             await page.waitForFunction(() => /[URFDLB]/.test(document.querySelector("#scrambleTxt, #scrambleDiv")?.textContent || ""));
             await page.waitForTimeout(1200);
@@ -164,7 +175,15 @@ async function record(browser, dir) {
         }
         await context.close();
     }
-    const body = async (page) => clean(await page.evaluate(() => document.body.outerHTML));
+    // The timer is a component with other markup, so what it shows counts
+    const body = async (page) => {
+        const html = await page.evaluate(() => {
+            const copy = document.body.cloneNode(true);
+            copy.querySelectorAll("#container, #multiphase").forEach((cell) => cell.replaceChildren());
+            return copy.outerHTML;
+        });
+        return clean(html) + "\n" + (await page.evaluate(look));
+    };
 
     const jobs = [
         () => open("start", {}, async (page) => [await body(page), await page.evaluate(() => localStorage.properties)]),
@@ -406,10 +425,11 @@ async function record(browser, dir) {
                     }
                     return [...seen, "again", await look()];
                 },
-                stored,
+                { stored },
             ),
         ),
     );
+    jobs.push(...timerJobs(open));
     for (let i = 0; i < TOOLS.length; i += 4) {
         const four = TOOLS.slice(i, i + 4);
         jobs.push(() =>

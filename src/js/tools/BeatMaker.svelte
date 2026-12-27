@@ -1,6 +1,6 @@
 <script lang="ts" module>
     import { kernel } from "../kernel.js";
-    import { timer } from "../timer.js";
+    import { timer } from "../timer";
 
     // Outside the component, as the beeps while solving go on when the tool is closed
     let bpm = $state(60);

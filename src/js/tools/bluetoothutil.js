@@ -3,7 +3,7 @@ import { mathlib } from "../lib/mathlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { kernel } from "../kernel.js";
 import { logohint } from "../logohint.js";
-import { timer } from "../timer.js";
+import { timer } from "../timer";
 import { scramble_333 } from "../scramble/scramble_333_edit.js";
 import { tools } from "./tools.js";
 import { GiikerCube } from "../hardware/bluetooth.js";
