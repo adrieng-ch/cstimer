@@ -1608,7 +1608,7 @@ html.cspt:not(.m) #leftbar:hover {
     z-index: 1 !important;
 }
 
-/* cube-db: sync badge in the corner of the logo, see cubedb.js */
+/* cube-db: sync badge in the corner of the logo, see CubeDbBadge.svelte */
 #logo .cubedb-badge {
     position: absolute;
     right: 0.35em;

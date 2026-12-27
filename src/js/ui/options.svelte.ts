@@ -1,6 +1,6 @@
 import { flushSync, mount } from "svelte";
 import { kernel } from "../kernel.js";
-import { late } from "../lib/late.js";
+import { exportOptions } from "../online/backup";
 import OptionsPanel from "./OptionsPanel.svelte";
 import { resetProps } from "./settings";
 import { regListener } from "./signals";
@@ -34,7 +34,7 @@ function show() {
             undefined,
             globalThis.$.noop,
             [RESET_LANG, reset],
-            [oneLine(BUTTON_EXPORT), late.exportFunc.exportProperties],
+            [oneLine(BUTTON_EXPORT), exportOptions],
         ],
         "option",
         oneLine(BUTTON_OPTIONS),

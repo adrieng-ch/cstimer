@@ -1,6 +1,7 @@
 import { kernel } from "../kernel.js";
 import { mathlib } from "../lib/mathlib.js";
 import { logohint } from "../logohint.js";
+import { download } from "../ui/download";
 import { getProp } from "../ui/settings";
 import { prettyOf, session, type Solve } from "./solves";
 
@@ -155,10 +156,7 @@ export function exportCSV(statistics: any, solveAt: SolveAt, start: number, coun
             [i + 1, pretty(times, true), comment || "", scramble, mathlib.time2str(date), ...phases, ...none].map(csvField).join(";"),
         );
     }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv" }));
-    link.download = `csTimerExport_${mathlib.time2str(+new Date() / 1000, "%Y%M%D_%h%m%s")}.csv`;
-    link.click();
+    download("csTimerExport", "csv", lines.join("\r\n"), "text/csv");
 }
 
 /** For a click on an element with a data attribute: b(est), c(urrent) or w(orst), then s(ingle),

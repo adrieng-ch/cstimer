@@ -4,6 +4,7 @@
 // A third argument is a pattern for the names of the scenarios to run.
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
+import { onlineJobs } from "./parity-online.js";
 import { statsJobs } from "./parity-stats.js";
 import { look, timerJobs } from "./parity-timer.js";
 
@@ -131,7 +132,7 @@ async function record(browser, dir) {
     const server = await serve(dir);
     const result = {};
     const only = process.argv[4] && new RegExp(process.argv[4]);
-    async function open(name, props, use, { stored = solves, viewport, init } = {}) {
+    async function open(name, props, use, { stored = solves, viewport, init, path = "", local, prepare } = {}) {
         if (only && !only.test(name)) {
             return;
         }
@@ -147,9 +148,10 @@ async function record(browser, dir) {
             // store the data first, on a page of the same origin without scripts
             await page.goto(server.url + "blank");
             await page.evaluate(
-                ([props, solves]) =>
+                ([props, solves, local]) =>
                     new Promise((resolve, reject) => {
                         localStorage.properties = JSON.stringify(props);
+                        for (const key in local) localStorage[key] = JSON.stringify(local[key]);
                         const req = indexedDB.open("cstimer", 1);
                         req.onupgradeneeded = () => req.result.createObjectStore("sessions");
                         req.onerror = reject;
@@ -161,13 +163,14 @@ async function record(browser, dir) {
                             t.oncomplete = () => (req.result.close(), resolve());
                         };
                     }),
-                [props, stored],
+                [props, stored, local],
             );
             await context.addInitScript(fixate);
             if (init) {
                 await context.addInitScript(...init);
             }
-            await page.goto(server.url.href);
+            await prepare?.(context);
+            await page.goto(server.url.href + path);
             await page.waitForFunction(() => /[URFDLB]/.test(document.querySelector("#scrambleTxt, #scrambleDiv")?.textContent || ""));
             await page.waitForTimeout(1200);
             result[name] = await use(page);
@@ -431,7 +434,7 @@ async function record(browser, dir) {
             ),
         ),
     );
-    jobs.push(...timerJobs(open), ...statsJobs(open));
+    jobs.push(...timerJobs(open), ...statsJobs(open), ...onlineJobs(open));
     for (let i = 0; i < TOOLS.length; i += 4) {
         const four = TOOLS.slice(i, i + 4);
         jobs.push(() =>

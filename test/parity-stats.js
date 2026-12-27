@@ -2,16 +2,19 @@
 // above all what is stored afterwards.
 
 // Runs before the page's scripts
-function helpers() {
+export function helpers() {
     // Without a worker the page makes the scrambles itself, with the fixed randomness
     delete window.Worker;
-    window.asked = [];
+    // Some answers make the page load again
+    window.asked = JSON.parse(sessionStorage.asked ?? "[]");
+    addEventListener("pagehide", () => (sessionStorage.asked = JSON.stringify(asked)));
     window.answers = [];
+    const clock = performance.now.bind(performance);
     const ask = (kind) => (message, value) => {
         const answer = answers.shift();
         asked.push(`${kind} ${message} [${value}] -> ${answer}`);
         // An answer in no time looks like a browser that shows no dialogs
-        for (const start = performance.now(); performance.now() < start + 30; );
+        for (const start = clock(); clock() < start + 30; );
         return kind == "prompt" ? (answer ?? null) : answer == "yes";
     };
     // Hints come after each other and go away by themselves: hurry them, and list them at the end
@@ -25,10 +28,25 @@ function helpers() {
     Object.defineProperty(navigator, "clipboard", {
         value: { writeText: async (text) => void asked.push("copied " + text) },
     });
-    URL.createObjectURL = (blob) => (blob.text().then((text) => asked.push("file " + text.slice(0, 3000))), "#");
-    HTMLAnchorElement.prototype.click = function () {
-        asked.push("download " + this.download);
+    // What is saved, whether a script or the user clicks the link
+    const files = {};
+    URL.createObjectURL = (blob) => {
+        const url = "blob:" + Object.keys(files).length;
+        files[url] = blob.text();
+        return url;
     };
+    const download = (link) => files[link.getAttribute("href")].then((text) => asked.push(`download ${link.download}: ${text.slice(0, 3000)}`));
+    HTMLAnchorElement.prototype.click = function () {
+        download(this);
+    };
+    addEventListener("click", (event) => {
+        const link = event.target.closest?.("a[download]");
+        if (link) {
+            event.preventDefault();
+            download(link);
+        }
+    });
+    window.open = (url) => void asked.push("opens " + url);
 }
 
 // What the list, the dialog and the tool show, with places and colors
@@ -44,10 +62,22 @@ function look() {
         for (let node; (node = walker.nextNode()); ) {
             const element = node.parentElement;
             if (node.nodeType == Node.TEXT_NODE) {
-                if (node.data.trim() && element.tagName != "OPTION" && element.checkVisibility({ visibilityProperty: true })) {
+                // Svelte splits texts, with comments in between
+                const next = (node, side) => {
+                    do node = node[side];
+                    while (node?.nodeType == Node.COMMENT_NODE || node?.data === "");
+                    return node?.nodeType == Node.TEXT_NODE && node;
+                };
+                if (!node.data || next(node, "previousSibling")) {
+                    continue;
+                }
+                let [text, last] = [node.data, node];
+                for (let more = node; (more = next(more, "nextSibling")); last = more) text += more.data;
+                if (text.trim() && element.tagName != "OPTION" && element.checkVisibility({ visibilityProperty: true })) {
                     const range = document.createRange();
-                    range.selectNode(node);
-                    add(node.data.trim(), element, range.getBoundingClientRect());
+                    range.setStartBefore(node);
+                    range.setEndAfter(last);
+                    add(text.trim(), element, range.getBoundingClientRect());
                 }
             } else if (/^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName) && node.checkVisibility()) {
                 const options = [...(node.options ?? [])].map((option) => node.closest(".ssmgr") ? option.text : `${option.value}=${option.text}`);
@@ -64,6 +94,9 @@ function look() {
     seen.push("repeats the scramble " + (document.querySelector("#scrambleTxt").innerText == "R U R' U' F2 D L2 B"));
     seen.push(...asked.splice(0));
     seen.push("stored " + localStorage.properties);
+    seen.push(...["locData", "wcaData", "gglData", "cubeDb", "junk"].filter((key) => key in localStorage).map((key) => `stored ${key} ${localStorage[key]}`));
+    const { className, title } = document.querySelector(".cubedb-badge");
+    seen.push(`at ${location.search}${location.hash}, ${className}, ${title}`);
     return new Promise((resolve) => {
         const request = indexedDB.open("cstimer", 1);
         request.onsuccess = () => {
@@ -85,40 +118,54 @@ function look() {
 }
 
 /** Steps: "click X", "press X": keys; "answer X": to the next question; "time X": types a time;
- * "option X=Y": in the settings; "choose X=Y": in a select or a field; "scroll", "reload", "wait". */
-async function play(page, steps) {
+ * "option X=Y": in the settings; "choose X=Y": in a select or a field; "scroll", "reload", "wait".
+ * "load " in front: the page loads again after it. */
+export async function play(page, steps, extra = () => []) {
     const seen = [];
+    // A click may load the page again, which ends what runs in it
+    const run = async (task, arg) => {
+        try {
+            return await page.evaluate(task, arg);
+        } catch (error) {
+            if (!/destroyed|navigation/.test(error.message)) {
+                throw error;
+            }
+            await page.waitForTimeout(1200);
+            return task == look ? page.evaluate(look) : "a new page";
+        }
+    };
     const settle = async (pause) => {
-        await page.evaluate(() => ($.fx.off = true)); // fades take no time
+        await run(() => ($.fx.off = true)); // fades take no time
         await page.waitForTimeout(pause);
     };
-    const readHints = async () => seen.push("## hints", ...(await page.evaluate(() => [...hints])).sort());
+    const readHints = async () => seen.push("## hints", ...[...(await run(() => [...hints]))].sort());
     await settle(100);
-    seen.push("## start", await page.evaluate(look));
+    seen.push("## start", await run(look), ...extra());
     for (const step of steps) {
-        const [name, ...args] = step.split(" ");
+        const loads = step.startsWith("load ");
+        const [name, ...args] = step.replace(/^load /, "").split(" ");
         const arg = args.join(" ");
         const [target, value] = arg.split(/=(?=[^=\]]*$)/);
         if (name == "answer") {
-            await page.evaluate((answer) => answers.push(answer), arg);
+            await run((answer) => answers.push(answer), arg);
             continue;
         } else if (name == "click") {
-            seen.push(`found ${await page.evaluate((s) => {
+            seen.push(`found ${await run((s) => {
                 const found = $(s);
                 found[0]?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
                 return found.length;
             }, arg)}`);
         } else if (name == "choose") {
-            await page.evaluate(([s, value]) => {
+            await run(([s, value]) => {
                 const field = $(s)[0];
                 // ~ an option by its text
                 field.value = value[0] == "~" ? [...field.options].find((option) => option.text == value.slice(1)).value : value;
                 for (const type of ["input", "change"]) field.dispatchEvent(new Event(type, { bubbles: true }));
             }, [target, value]);
         } else if (name == "option") {
-            await page.evaluate(() => $("#leftbar .c1")[0].click());
+            await run(() => $("#leftbar .c1")[0].click());
             await page.waitForTimeout(150);
-            seen.push(`found ${await page.evaluate(([name, value]) => {
+            seen.push(`found ${await run(([name, value]) => {
                 const field = $(`.opttable [name=${name}]`)[0];
                 if (field?.type == "checkbox") {
                     if (field.checked != (value == "true")) field.click();
@@ -128,17 +175,21 @@ async function play(page, steps) {
                 }
                 return !!field;
             }, [target, value])}`);
-            await page.evaluate(() => $(".dialog .buttonOK")[0].click());
+            await run(() => $(".dialog .buttonOK")[0].click());
         } else if (name == "press") {
             await page.keyboard.press(arg);
+        } else if (name == "clock") {
+            await run((time) => (performance.now = () => time), +arg);
+        } else if (name == "hold") {
+            await page.keyboard.press(arg, { delay: 420 }); // longer than the time to hold the space bar
         } else if (name == "time") {
             await page.locator("#inputTimer").fill(arg);
             await page.locator("#inputTimer").press("Enter");
         } else if (name == "scroll") {
-            await page.evaluate((to) => $(".myscroll").scrollTop(to), arg == "end" ? 1e6 : +arg);
+            await run((to) => $(".myscroll").scrollTop(to), arg == "end" ? 1e6 : +arg);
         } else if (name == "file") {
-            const [input] = await Promise.all([page.waitForEvent("filechooser"), page.evaluate(() => $(".dialog .click:contains(other timers)")[0].dispatchEvent(new MouseEvent("click")))]);
-            await input.setFiles({ name: "solves.csv", mimeType: "text/csv", buffer: Buffer.from(arg.replaceAll("\\n", "\n")) });
+            const [input] = await Promise.all([page.waitForEvent("filechooser"), run((s) => $(s)[0].dispatchEvent(new MouseEvent("click", { bubbles: true })), args[0] == "own" ? ".dialog .click:contains(Import from file)" : ".dialog .click:contains(other timers)")]);
+            await input.setFiles({ name: "solves.csv", mimeType: "text/csv", buffer: Buffer.from(arg.replace(/^own /, "").replaceAll("\\n", "\n")) });
         } else if (name == "reload") {
             await readHints();
             await page.reload();
@@ -146,15 +197,15 @@ async function play(page, steps) {
         } else if (name != "wait") {
             throw new Error("Unknown step " + step);
         }
-        await settle(name == "wait" ? +arg : 250);
-        seen.push("## " + step, await page.evaluate(look));
+        await settle(loads ? 1800 : name == "wait" ? +arg : 250);
+        seen.push("## " + step.slice(0, 200), await run(look), ...extra());
     }
     await readHints();
     return seen;
 }
 
 const scramble = "R U R' U' F2 D L2 B";
-const list = (count, change = () => {}) =>
+export const list = (count, change = () => {}) =>
     Array.from({ length: count }, (_, i) => {
         const solve = [[i % 40 == 7 ? -1 : i % 25 == 3 ? 2000 : 0, 9000 + ((i * 7919) % 6000)], scramble, i % 10 ? "" : "note " + i, 1768000000 + i * 3000];
         change(solve, i);
