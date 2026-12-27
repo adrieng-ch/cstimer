@@ -1,6 +1,6 @@
 <script lang="ts">
     import StatSummary from "./StatSummary.svelte";
-    import { stats } from "./stats.js";
+    import { stats } from "./stats";
     import { summarize } from "./summary";
 
     let { version }: { version: number } = $props();

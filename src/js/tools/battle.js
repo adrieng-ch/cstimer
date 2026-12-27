@@ -3,7 +3,7 @@ import { kernel } from "../kernel.js";
 import { exportFunc } from "../export.js";
 import { scrMgr, scramble } from "../scramble/scramble.js";
 import { scramble_333 } from "../scramble/scramble_333_edit.js";
-import { stats } from "../stats/stats.js";
+import { stats } from "../stats/stats";
 import { tools } from "./tools.js";
 import { exportExt } from "../export_ext.js";
 import { late } from "../lib/late.js";

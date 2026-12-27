@@ -46,7 +46,7 @@ import "./scramble/utilscramble.js";
 import "./lib/storage.js";
 import "./stats/timestat.js";
 import "./stats/timeagg.js";
-import "./stats/stats.js";
+import "./stats/stats";
 import "./stats/stattool";
 import "./stats/trend";
 import "./stats/distribution";

@@ -1,7 +1,7 @@
 <script lang="ts" module>
     import { kernel } from "../kernel.js";
     import { scrMgr } from "../scramble/scramble.js";
-    import { stats } from "./stats.js";
+    import { stats } from "./stats";
     import { TimeStat } from "./timestat.js";
     import { methods } from "./training";
 

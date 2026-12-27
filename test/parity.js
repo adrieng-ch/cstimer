@@ -4,6 +4,7 @@
 // A third argument is a pattern for the names of the scenarios to run.
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
+import { statsJobs } from "./parity-stats.js";
 import { look, timerJobs } from "./parity-timer.js";
 
 const TOOLS = [
@@ -154,8 +155,9 @@ async function record(browser, dir) {
                         req.onerror = reject;
                         req.onsuccess = () => {
                             const t = req.result.transaction("sessions", "readwrite");
-                            t.objectStore("sessions").put(solves.slice(0, 100), "session_01_00");
-                            t.objectStore("sessions").put(solves.slice(100), "session_01_01");
+                            for (let i = 0; i < solves.length || i == 0; i += 100) {
+                                t.objectStore("sessions").put(solves.slice(i, i + 100), "session_01_0" + i / 100);
+                            }
                             t.oncomplete = () => (req.result.close(), resolve());
                         };
                     }),
@@ -429,7 +431,7 @@ async function record(browser, dir) {
             ),
         ),
     );
-    jobs.push(...timerJobs(open));
+    jobs.push(...timerJobs(open), ...statsJobs(open));
     for (let i = 0; i < TOOLS.length; i += 4) {
         const four = TOOLS.slice(i, i + 4);
         jobs.push(() =>

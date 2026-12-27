@@ -3,7 +3,7 @@
     import { storage } from "../lib/storage.js";
     import { scramble } from "../scramble/scramble.js";
     import StatSummary from "./StatSummary.svelte";
-    import { stats } from "./stats.js";
+    import { stats } from "./stats";
     import { summarize } from "./summary";
     import { TimeStat } from "./timestat.js";
 

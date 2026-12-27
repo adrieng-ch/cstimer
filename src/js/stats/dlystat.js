@@ -3,7 +3,7 @@ import { mathlib } from "../lib/mathlib.js";
 import { kernel } from "../kernel.js";
 import { scramble } from "../scramble/scramble.js";
 import { storage } from "../lib/storage.js";
-import { stats } from "./stats.js";
+import { stats } from "./stats";
 import { late } from "../lib/late.js";
 
 execMain(function() {

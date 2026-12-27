@@ -1,6 +1,6 @@
 <script lang="ts">
     import { kernel } from "../kernel.js";
-    import { stats } from "./stats.js";
+    import { stats } from "./stats";
 
     let { version }: { version: number } = $props();
 

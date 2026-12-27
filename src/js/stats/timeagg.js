@@ -1,6 +1,4 @@
-import { execMain } from "../lib/utillib.js";
-
-export var TimeAgg = execMain(function() {
+export var TimeAgg = (function() {
 
 	function TimeAgg(timesAt, timeAt) {
 		this.timesAt = timesAt;
@@ -128,4 +126,4 @@ export var TimeAgg = execMain(function() {
 	};
 
 	return TimeAgg;
-});
+})();

@@ -1,6 +1,6 @@
 <script lang="ts" module>
     import { kernel } from "../kernel.js";
-    import { stats } from "./stats.js";
+    import { stats } from "./stats";
 
     // Outside the component, as the zoom stays when the tool is closed.
     // Per axis the part that is visible: where it starts and its size, as fractions

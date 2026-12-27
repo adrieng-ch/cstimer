@@ -2,7 +2,7 @@ import { kernel } from "../kernel.js";
 import { late } from "../lib/late.js";
 import { scrMgr } from "../scramble/scramble.js";
 import { svelteTool } from "../tools/svelte-tool.svelte";
-import { stats } from "./stats.js";
+import { stats } from "./stats";
 import { methods } from "./training";
 import TrainStat from "./TrainStat.svelte";
 

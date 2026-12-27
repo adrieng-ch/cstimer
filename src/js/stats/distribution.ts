@@ -1,7 +1,7 @@
 import { kernel } from "../kernel.js";
 import { late } from "../lib/late.js";
 import { svelteTool } from "../tools/svelte-tool.svelte";
-import { stats } from "./stats.js";
+import { stats } from "./stats";
 import Distribution from "./Distribution.svelte";
 
 const tool = svelteTool(Distribution);

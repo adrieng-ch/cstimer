@@ -5,7 +5,7 @@ import { kernel } from "./kernel.js";
 import { exportFunc } from "./export.js";
 import { logohint } from "./logohint.js";
 import { storage } from "./lib/storage.js";
-import { stats } from "./stats/stats.js";
+import { stats } from "./stats/stats";
 import { TimerDataConverter } from "./lib/tdconverter.js";
 import { late } from "./lib/late.js";
 

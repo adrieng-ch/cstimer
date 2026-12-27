@@ -1,9 +1,8 @@
-import { execMain } from "../lib/utillib.js";
 import { sbtree } from "../lib/sbtree.js";
-import { kernel } from "../kernel.js";
+import { getProp } from "../ui/settings";
 import { logohint } from "../logohint.js";
 
-export var TimeStat = execMain(function() {
+export var TimeStat = (function() {
 
 	function TimeStat(avgSizes, timesLen, timeAt, timeSort) {
 		this.avgSizes = avgSizes.slice();
@@ -23,8 +22,8 @@ export var TimeStat = execMain(function() {
 	}
 
 	function getNTrimLR(n) {
-		var ntrim = kernel.getProp('trim', 'p5');
-		var ntrimr = kernel.getProp('trimr', 'a');
+		var ntrim = getProp('trim', 'p5');
+		var ntrimr = getProp('trimr', 'a');
 		var triml = getNTrim(n, ntrim);
 		var trimr = getNTrim(n, ntrimr == 'a' ? ntrim : ntrimr);
 		if (triml + trimr == n) {
@@ -300,7 +299,7 @@ export var TimeStat = execMain(function() {
 
 	TimeStat.prototype.getBestDiff = function(gap) {
 		var diff;
-		if (kernel.getProp('disPrec') == 'a') {
+		if (getProp('disPrec') == 'a') {
 			diff = gap / 10;
 			for (var i = 0; i < diffValues.length; i++) {
 				if (diff < diffValues[i]) {
@@ -309,7 +308,7 @@ export var TimeStat = execMain(function() {
 				}
 			}
 		} else {
-			diff = diffValues[kernel.getProp('disPrec')];
+			diff = diffValues[getProp('disPrec')];
 		}
 		return diff;
 	}
@@ -364,4 +363,4 @@ export var TimeStat = execMain(function() {
 	}
 
 	return TimeStat;
-});
+})();

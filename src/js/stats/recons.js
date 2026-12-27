@@ -3,7 +3,7 @@ import { mathlib } from "../lib/mathlib.js";
 import { cubeutil } from "../lib/cubeutil.js";
 import { kernel } from "../kernel.js";
 import { scrMgr } from "../scramble/scramble.js";
-import { stats } from "./stats.js";
+import { stats } from "./stats";
 import { late } from "../lib/late.js";
 
 export var recons = execMain(function() {

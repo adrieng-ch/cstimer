@@ -1,6 +1,6 @@
 import { svelteTool } from "../tools/svelte-tool.svelte";
 import { late } from "../lib/late.js";
-import { stats } from "./stats.js";
+import { stats } from "./stats";
 import StatTool from "./StatTool.svelte";
 
 const tool = svelteTool(StatTool);

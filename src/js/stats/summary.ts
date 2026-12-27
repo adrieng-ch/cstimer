@@ -1,5 +1,5 @@
 import { kernel } from "../kernel.js";
-import { stats } from "./stats.js";
+import { stats } from "./stats";
 
 // Labels, some with a placeholder, see STATS_STRING
 const [best, current, worst, , solves, , meanOf, avgOf, , mean, , , total] = STATS_STRING.split("|");
